@@ -8,6 +8,7 @@ A private household-finance app that runs in the browser (Mac, iPhone, any devic
 - Trends, heatmap, year-over-year comparison, drill-down per category
 - Bank statement import (Commerzbank CSV and similar), with learned rules
 - Wealth: accounts with balance check, investments and other assets with value history, mortgage and loans with special repayments and what-if scenarios, net worth over time
+- Loan import: load the bank's repayment plan (Tilgungsplan as CSV, one file per loan). The app takes over every payment exactly as the bank planned it (including payments moved to the next working day and commitment interest), checks the plan against its own calculation, and only calculates itself after the plan ends or from an extra special repayment on
 - Family: share one household with your partner; everyone signs in with their own Google account
 - Works offline; changes sync when you're back online
 - Can be added to the iPhone home screen like an app
