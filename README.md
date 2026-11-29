@@ -1,4 +1,4 @@
-# Haushalt
+# Nestfolio
 
 A private household-finance app that runs in the browser (Mac, iPhone, any device) and keeps its data in **your own Google Drive**. It only opens for the Google accounts you allow. Everyone else sees a sign-in screen and can't get past it.
 
@@ -6,7 +6,10 @@ A private household-finance app that runs in the browser (Mac, iPhone, any devic
 - Income, expenses, savings and trading in separate categories, grouped for the overview
 - Filters by month, quarter, year or several years; group and person filters
 - Trends, heatmap, year-over-year comparison, drill-down per category
-- Bank statement import (Commerzbank CSV and similar), with learned rules
+- Bank statement import (Commerzbank CSV and similar), with learned rules. Nothing is held back: what the app knows is booked, its suggestions and unknown payees are imported too and wait under **Decisions needed** (banner on every page) – accept, choose another category, "always like this" (learns the payee) or look the payee up on the web yourself
+- Overview tiles open a detail page: what the number is made of, what changed compared with the period before, month by month, the largest transactions, and for left over / savings / trading how it adds up
+- **What we see** (Was wir sehen): observations from your own data – shown, never prescribed, always with the note that this is not financial or tax advice. The overview shows the 4 most important, the page "Was wir sehen" all of them, and each detail page the ones that belong to its number: the last month against your own average, unusually high payments, possible double charges, new payees, regular payments with their monthly total, amounts that changed, quarterly and yearly bills coming up, regular payments that did not arrive, the next 30 days on the current account, savings per bucket and how many months of spending your savings accounts cover, end of the fixed interest rate, special repayments used, interest vs. repayment, loans vs. property value, what moved your net worth, costs per child, a year in review, what next month cost a year ago, top payees, bank fees, what is new since your last visit, and accounts without recent transactions. Everything is calculated on the device from your data; nothing is sent anywhere.
+- Comparisons with the period before only when that period is fully covered by data (otherwise "no comparison" with the reason), so short histories don't show misleading percentages
 - Wealth: accounts with balance check, investments and other assets with value history, mortgage and loans with special repayments and what-if scenarios, net worth over time
 - Loan import: load the bank's repayment plan (Tilgungsplan as CSV, one file per loan). The app takes over every payment exactly as the bank planned it (including payments moved to the next working day and commitment interest), checks the plan against its own calculation, and only calculates itself after the plan ends or from an extra special repayment onwards. If you entered the loan by hand before, the import offers to attach the plan to it; a loan that seems to be counted twice (entered by hand and imported, or entered as the total of several plans) is flagged on the Wealth page and can be merged. If a loan already ran before its bank plan (the plan starts below the original amount), the app finds the first payment month at which the original amount reaches exactly the bank's starting balance and offers to add those months, so the net-worth history is complete; the import and merging do the same. The original amount can be entered in the loan form.
 - Family: share one household with your partner; everyone signs in with their own Google account
@@ -32,9 +35,9 @@ A private household-finance app that runs in the browser (Mac, iPhone, any devic
 
 1. **GitHub Pages:** Settings → Pages → Source: *Deploy from a branch*, then choose branch `main`, folder `/ (root)`. The app is then available at `https://<your-username>.github.io/haushalt/`.
 2. **Google Cloud** (free), at <https://console.cloud.google.com>:
-   1. Create a project called "Haushalt".
+   1. Create a project (e.g. "Nestfolio").
    2. *APIs & Services → Library:* enable the **Google Drive API** and the **Google Picker API**.
-   3. *Google Auth Platform → Get started:* app name "Haushalt", your e-mail, audience **External**.
+   3. *Google Auth Platform → Get started:* app name "Nestfolio", your e-mail, audience **External**.
    4. *Data Access → Add or remove scopes:* add `https://www.googleapis.com/auth/drive.file`.
    5. *Audience:* keep the status at **Testing** and add, as **test users**, only the Google accounts that may use the app. Google refuses everyone else. In this mode Google asks you to re-approve access about once a week.
    6. *Clients → Create client:* type **Web application**, with authorized JavaScript origin `https://<your-username>.github.io`. Copy the **Client ID**.

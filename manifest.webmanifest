@@ -1,6 +1,6 @@
 {
-  "name": "Haushalt",
-  "short_name": "Haushalt",
+  "name": "Nestfolio",
+  "short_name": "Nestfolio",
   "description": "Family finances – income, expenses, savings and trends",
   "start_url": "./",
   "scope": "./",
