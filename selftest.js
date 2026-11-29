@@ -75,12 +75,12 @@ function lowContrast(root){const mix=(t,b)=>[t[0]*t[3]+b[0]*(1-t[3]),t[1]*t[3]+b
   const fg=rgbOf(cs.color),bg=bgOf(el);if(!fg||!bg)return;const f=mix(fg,bg),L1=lumOf(f),L2=lumOf(bg),cr=(Math.max(L1,L2)+0.05)/(Math.min(L1,L2)+0.05),px=parseFloat(cs.fontSize),need=px>=24||(px>=18.66&&+cs.fontWeight>=700)?3:4.5;
   if(cr<need)out.push({t:norm(el.textContent).slice(0,30),cr:Math.round(cr*100)/100,need})});return out}
 // words of the other language in headings, labels, buttons and messages (the test data itself has German names on purpose)
-const WRONG={en:['Einnahmen','Ausgaben','Übersicht','Einstellungen','Zeitraum','Summe','Durchschnitt','läuft noch','Vorperiode','Restschuld','Monate','Einträge','Eintrag','Kategorie','Kategorien','Zinsen','Tilgung','Trendlinie','pro Monat','Vermögen','Schulden','Buchungen','Konten','Gruppe','Betrag','Datum','Notiz','Speichern','Abbrechen','Löschen','Bearbeiten','Hinzufügen','Importieren','Sicherung','Schließen','Jahresvergleich','Anteil','Verlauf','Zuletzt','Höchster','Niedrigster','Sparquote','Übrig','Neuer','Filter zurücksetzen','Unregelmäßig','Steigend','Fallend','Stabil'],
- de:['Income','Expenses','Overview','Settings','Average','Remaining','per month','in progress','Previous period','Highest','Lowest','Entries','Wealth','Category','Amount','Save','Cancel','Delete','Edit','Backup','months','Savings rate','Left over','Net worth','Debts','Close','Irregular','Rising','Falling','Stable']};
+const WRONG={en:['Einnahmen','Ausgaben','Übersicht','Einstellungen','Zeitraum','Summe','Durchschnitt','läuft noch','Vorperiode','Restschuld','Monate','Einträge','Eintrag','Kategorie','Kategorien','Zinsen','Tilgung','Trendlinie','pro Monat','Vermögen','Schulden','Buchungen','Konten','Gruppe','Betrag','Datum','Notiz','Speichern','Abbrechen','Löschen','Bearbeiten','Hinzufügen','Importieren','Sicherung','Schließen','Jahresvergleich','Anteil','Verlauf','Zuletzt','Höchster','Niedrigster','Sparquote','Übrig','Neuer','Filter zurücksetzen','Unregelmäßig','Steigend','Fallend','Stabil','Steuern','Bestätigt','Beleg','Belege','Arbeitskosten','Zahlungen','Handwerkerleistungen','Arbeitsweg','Steuerpaket','Wertpapiere'],
+ de:['Income','Expenses','Overview','Settings','Average','Remaining','per month','in progress','Previous period','Highest','Lowest','Entries','Wealth','Category','Amount','Save','Cancel','Delete','Edit','Backup','months','Savings rate','Left over','Net worth','Debts','Close','Irregular','Rising','Falling','Stable','Taxes','Receipt','confirmed','Tradespeople','Donations','Commute','Tax package']};
 function wrongWords(root){const t=root?root.innerText:[$('main'),...$$('.nav')].filter(Boolean).map(e=>e.innerText).join('\n'),L='A-Za-zÄÖÜäöüß';
  return WRONG[LG].filter(w=>new RegExp(`(^|[^${L}])${w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}($|[^${L}])`).test(t))}
 async function readability(){
- for(const [v,nm] of [['dashboard','Übersicht'],['analytics','Analyse'],['entries','Einträge'],['wealth','Vermögen'],['categories','Kategorien'],['data','Einstellungen']]){
+ for(const [v,nm] of [['dashboard','Übersicht'],['analytics','Analyse'],['entries','Einträge'],['wealth','Vermögen'],['categories','Kategorien'],['tax','Steuern'],['data','Einstellungen']]){
   await nav(v);await sleep(60);const bad=lowContrast(document.body);
   ok(!bad.length,`Seite „${nm}“: alle Texte gut lesbar (Kontrast)`,bad.slice(0,3).map(b=>`„${b.t}“ ${String(b.cr).replace('.',',')} : 1 (nötig ${String(b.need).replace('.',',')} : 1)`).join('; ')+(bad.length>3?` … (${bad.length} Stellen)`:''));
   const w=wrongWords();ok(!w.length,`Seite „${nm}“: ${LG==='en'?'keine deutschen':'keine englischen'} Texte`,w.slice(0,6).join(', '))}
@@ -229,6 +229,12 @@ function compareCombo(a,set,SC,today){const SA=SC[a.id],names=set.map(b=>`„${b
  const fx=set.map(b=>b.fixedUntil).filter(Boolean).sort()[0];if(fx){const fa=balAfter(a,SA.rows,fx),fb=set.reduce((s,b)=>s+(balAfter(b,SC[b.id].rows,fx)||0),0);info(`${W}: Restschuld nach ${mo(fx)} eingegeben ${eu(fa)} · Bankpläne zusammen ${eu(fb)}${diffTxt(fa,fb)}`,'',Math.abs(fa-fb)>=0.005)}
  info(`${W}: alle gespeichert – die Schuld wird im Vermögen doppelt gezählt (zusammen ${eu(tA+tB)} statt ${eu(tB)})`,'Löschen Sie den eingegebenen Gesamtkredit, wenn die Bankpläne ihn ersetzen (Sondertilgungen vorher beim passenden Darlehen eintragen).',true)}
 
+/* ---------- reading a ZIP file independently (own CRC-32, bit by bit) ---------- */
+function crcBit(u){let c=0xFFFFFFFF;for(const b of u){c^=b;for(let k=0;k<8;k++)c=(c&1)?((c>>>1)^0xEDB88320)>>>0:c>>>1}return(c^0xFFFFFFFF)>>>0}
+function unzip(u){const dv=new DataView(u.buffer,u.byteOffset,u.byteLength),out=[],td=new TextDecoder();let p=0;
+ while(p+30<=u.length&&dv.getUint32(p,true)===0x04034b50){const meth=dv.getUint16(p+8,true),crc=dv.getUint32(p+14,true),cs=dv.getUint32(p+18,true),us=dv.getUint32(p+22,true),nl=dv.getUint16(p+26,true),xl=dv.getUint16(p+28,true);
+  const name=td.decode(u.subarray(p+30,p+30+nl)),data=u.subarray(p+30+nl+xl,p+30+nl+xl+cs);out.push({name,data,meth,crcOk:crcBit(data)===crc,sizeOk:cs===us&&cs===data.length});p+=30+nl+xl+cs}
+ const eo=u.length-22,ok2=eo>=0&&dv.getUint32(eo,true)===0x06054b50;return{files:out,count:ok2?dv.getUint16(eo+10,true):-1,cdOk:ok2&&dv.getUint32(eo+16,true)===p&&dv.getUint32(p,true)===0x02014b50}}
 async function run(){
  await section('Grundrechnungen',async()=>{const f=H.fn;
   [['1.234,56',1234.56],['1,234.56',1234.56],['-12,5',-12.5],['1.000',1000],['€ 3,99',3.99],['0,10',0.1]].forEach(([i,e])=>ok(f.parseAmt(i)===e,`Betrag „${i}“ wird als ${fmt(e)} gelesen`,'gelesen: '+f.parseAmt(i)));
@@ -249,6 +255,29 @@ async function run(){
   ok(!bad&&sc.rows.length===xr.length,`Tilgungsplan: alle ${xr.length} Monatsraten (Zins, Tilgung, Sondertilgung, Restschuld) auf den Cent genau`,first||`${sc.rows.length} statt ${xr.length} Raten`);
  });
 
+ await section('Steuern – Rechnungen',async()=>{const f=H.fn,u=x=>new TextEncoder().encode(x);
+  ok(f.tax35(695.2,1200)===139.04,'§ 35a: 20 % von 695,20 € = 139,04 €',String(f.tax35(695.2,1200)));
+  ok(f.tax35(123.47,1200)===24.69,'§ 35a: auf den Cent gerundet (24,694 → 24,69 €)',String(f.tax35(123.47,1200)));
+  ok(f.tax35(123.48,1200)===24.7,'§ 35a: auf den Cent gerundet (24,696 → 24,70 €)',String(f.tax35(123.48,1200)));
+  ok(f.tax35(7000,1200)===1200,'§ 35a Handwerker: höchstens 1.200 € im Jahr',String(f.tax35(7000,1200)));
+  ok(f.tax35(25000,4000)===4000,'§ 35a haushaltsnahe Dienstleistungen: höchstens 4.000 € im Jahr',String(f.tax35(25000,4000)));
+  ok(f.taxKm({y:2026,km:23,d:210})===1835.4,'Entfernungspauschale 2026: 23 km × 210 Tage × 0,38 € = 1.835,40 €',String(f.taxKm({y:2026,km:23,d:210})));
+  ok(f.taxKm({y:2025,km:30,d:200})===1960,'Entfernungspauschale 2025: (20 km × 0,30 € + 10 km × 0,38 €) × 200 Tage = 1.960,00 €',String(f.taxKm({y:2025,km:30,d:200})));
+  ok(f.crc32(u('123456789'))===0xCBF43926,'ZIP-Prüfsumme (CRC-32) stimmt mit dem Standard-Prüfwert überein');
+  {const Z=unzip(f.makeZip([{name:'a/b.txt',data:u('Hallo')},{name:'c.bin',data:new Uint8Array([0,1,2,255])}]));ok(Z.files.length===2&&Z.files.every(x=>x.crcOk&&x.sizeOk&&x.meth===0)&&Z.count===2&&Z.cdOk&&new TextDecoder().decode(Z.files[0].data)==='Hallo','ZIP-Datei wird korrekt aufgebaut und lässt sich wieder lesen')}
+  eq(f.zipSafe('Übersicht: Größe/Maß € "x"'),'Uebersicht- Groesse-Mass EUR -x-','Dateinamen im ZIP: nur unproblematische Zeichen');
+  const sd=f.sanitizeDoc({categories:[{id:'c1',name:'K',group:'G',person:'P',type:'expense',tax:'zz'},{id:'c2',name:'K2',group:'G',person:'P',type:'expense',tax:'kb'}],
+   entries:[{id:'e1',date:'2026-01-01',catId:'c1',amount:5,tx:'hw',tl:3,rc:[{id:'ok_1',n:'a.pdf',by:'x@y.de'},{id:'<img>',n:'b'}]},{id:'e2',date:'2026-01-01',catId:'c1',amount:5,tx:'evil',tl:-4,tn:1}],
+   taxd:[{id:'k1',y:2026,p:'Ich',km:23.7,d:210},{id:'k2',y:1890,km:5,d:5},{id:'k3',y:2026,km:99999,d:5}]});
+  ok(sd.categories[0].tax===undefined&&sd.categories[1].tax==='kb','Steuerbereich einer Kategorie: nur bekannte Werte werden übernommen');
+  ok(sd.entries[0].tx==='hw'&&sd.entries[0].tl===3&&sd.entries[0].rc.length===1&&sd.entries[0].rc[0].id==='ok_1','Steuerangaben am Eintrag bleiben beim Laden erhalten, ungültige Beleg-Kennungen werden verworfen',JSON.stringify(sd.entries[0]));
+  ok(!sd.entries[1].tx&&sd.entries[1].tl===undefined&&sd.entries[1].tn===1,'Unbekannter Steuerbereich und negativer Arbeitsanteil werden verworfen',JSON.stringify(sd.entries[1]));
+  ok(sd.taxd.length===2&&sd.taxd[0].km===23&&sd.taxd[1].km===0,'Arbeitsweg: ganze Kilometer, unsinnige Angaben werden verworfen',JSON.stringify(sd.taxd));
+  const base={categories:[],rules:[],accounts:[],assets:[],loans:[],del:{}},mine={...base,entries:[{id:'m1',date:'2026-01-01',catId:'c1',amount:5,u:5,tx:'hw',tl:3}],taxd:[{id:'k1',y:2026,p:'Ich',km:23,d:210,u:5}]};
+  const mg=f.mergeDocs(mine,{...base,entries:[{id:'m1',date:'2026-01-01',catId:'c1',amount:5,u:5}]});
+  ok(mg.entries[0].tx==='hw'&&mg.entries[0].tl===3&&mg.taxd.length===1,'Sync mit einem Gerät, das noch die ältere App-Version hat: Steuerangaben gehen nicht verloren',JSON.stringify(mg.entries[0]));
+  ok(!f.mergeDocs(mine,{...base,entries:[{id:'m1',date:'2026-01-01',catId:'c1',amount:5,u:6}]}).entries[0].tx,'Eine neuere Änderung (Zuordnung entfernt) setzt sich weiterhin durch');
+ });
 
  for(const [lg,th] of [['de','dark'],['de','light'],['en','dark'],['en','light']]){await setPass(lg,th);
  await section('Übersicht',async()=>{
@@ -346,6 +375,66 @@ async function run(){
   {const c=H.fn.insights().find(c=>c.id.startsWith('chg:')&&/Musikdienst/.test(c.title));eq(c&&c.title,T('Musikdienst: Betrag geändert von 10,99 € auf 11,99 €','Musikdienst: amount changed from 10,99 € to 11,99 €'),'Preisänderung: die letzte Erhöhung wird genannt (nicht die erste)');has(c&&c.text,T('Seit 12.09.2026','Since 12.09.2026'),'… mit dem Datum, seit dem der neue Betrag gilt');ok(c&&c.kind==='warn','Neue Preiserhöhung (letzte 3 Monate) steht als Hinweis oben')}
   ok(['big','dup','miss'].every(k=>M[k]&&M[k].kind==='warn'),'Auffälligkeiten stehen als Hinweis oben');
   H.fn.setSeen(0);H.load(FX);await sleep(20)});
+ await section('Steuern',async()=>{
+  const D=JSON.parse(JSON.stringify(FX)),E=(id,date,cat,amount,note)=>D.entries.push({id,date,catId:cat,amount,note});
+  D.categories.push({id:'c_kb',name:'Kinderbetreuung',group:'Kinder',person:'Kind 1',type:'expense'},{id:'c_hs',name:'Haus & Garten',group:'Wohnen',person:'Familie',type:'expense'},{id:'c_pa',name:'Patenschaft',group:'Freizeit',person:'Familie',type:'expense'});
+  E('t1','2026-03-14','c_hs',1190,'Elektro Meier GmbH · Rechnung 2026-031');E('t2','2026-06-02','c_hs',95.2,'Schornsteinfeger Huber');E('t3','2026-05-10','c_hs',480,'Gartenpflege Grünwerk');
+  ['01','02','03','04'].forEach((m,i)=>E('t'+(4+i),`2026-${m}-05`,'c_kb',320,'Kita Sonnenschein'));
+  E('t8','2026-10-05','c_le',150,'UNICEF Spende');E('t9','2026-09-01','c_le',38.5,'ver.di Mitgliedsbeitrag');E('t10','2025-11-20','c_hs',200,'Elektro Meier GmbH');
+  E('t11','2026-04-01','c_hs',89,'Bauhaus Baumarkt Material');E('t12','2026-02-01','c_sk',120,'Tennisverein Jahresbeitrag');E('t13','2026-07-07','c_le',79.9,'Haftpflichtversicherung XY');
+  E('t14','2026-03-20','c_kk',50,'Elektro Meier Erstattung');E('t15','2026-08-08','c_ta',310,'Kfz-Werkstatt Elektro Schmidt');E('t16','2026-05-02','c_pa',25,'Monatlicher Beitrag');
+  H.load(D);await sleep(20);const f=H.fn,ids=s=>f.taxItems(2026).by[s].map(x=>x.e.id).join(','),T0=f.taxItems(2026);
+  eq(ids('hw'),'t1,t2','Erkennt Handwerker (Elektriker, Schornsteinfeger)');eq(ids('hd'),'t3','Erkennt haushaltsnahe Dienstleistung (Gartenpflege)');eq(ids('kb'),'t4,t5,t6,t7','Erkennt Kinderbetreuung (Kita)');
+  eq(ids('sp'),'t8','Erkennt eine Spende');eq(ids('ar'),'t9','Erkennt einen Gewerkschaftsbeitrag');eq(ids('vs'),'t13','Erkennt eine Haftpflichtversicherung');eq(ids('sg'),'','Kein Schulgeld in den Testdaten');
+  ok(T0.n===10,'10 mögliche Zahlungen 2026 – nicht dabei: Baumarkt-Material, Tennisverein, Erstattung (Geld kam herein), Autowerkstatt, Vorjahr','gefunden: '+T0.n);
+  eq(f.taxItems(2025).by.hw.map(x=>x.e.id).join(','),'t10','Steuerjahr nach Zahlungsdatum: Zahlung vom 20.11.2025 zählt für 2025');
+  {const M=Object.fromEntries(f.insights().map(c=>[c.id,c]));
+   eq(M.tax&&M.tax.title,T('Steuer 2026: 10 möglicherweise relevante Zahlungen gefunden','Tax 2026: 10 possibly relevant payments found'),'„Was wir sehen“: Hinweis auf das Steuerjahr');has(M.tax&&M.tax.text,T('0 bestätigt · 10 noch nicht geprüft','0 confirmed · 10 not checked yet'),'… mit dem Stand der Prüfung');
+   eq(M.verlust&&M.verlust.title,T('Wertpapierverluste 2026: 410,00 €','Securities losses 2026: 410,00 €'),'Erinnerung Verlustbescheinigung (1. Oktober bis 15. Dezember)');has(M.verlust&&M.verlust.text,'15.12.2026','… mit der Frist 15.12.2026');has(M.verlust&&M.verlust.text,T('Gewinne im selben Jahr: 89,90 €','Gains in the same year: 89,90 €'),'… und den Gewinnen desselben Jahres')}
+  await nav('tax');await waitFor('.tx-stats');eq(txt($('#title')),T('Steuern','Taxes'),'Seite „Steuern“ öffnet');
+  const stats=()=>$$('.tx-st b').map(b=>txt(b)).join('|'),tsum=k=>txt($(`.tsec[data-sec="${k}"] .tsum`));
+  eq(stats(),'10|0|10|0','Zähler: gefunden · bestätigt · offen · Beleg fehlt');
+  has(txt($('#view')),T('Sie berät nicht','It does not give tax advice'),'Hinweis: keine Steuerberatung');has(txt($('.trem')),T('Wertpapierverluste 2026: 410,00 €','Securities losses 2026: 410,00 €'),'Erinnerung Verlustbescheinigung auf der Steuerseite');
+  {const bad=lowContrast(document.body);ok(!bad.length,'Seite „Steuern“: alle Texte gut lesbar (Kontrast)',bad.slice(0,3).map(b=>`„${b.t}“ ${b.cr} : 1`).join('; '));const w=wrongWords();ok(!w.length,`Seite „Steuern“: ${LG==='en'?'keine deutschen':'keine englischen'} Texte`,w.slice(0,6).join(', '))}
+  await click('.trw[data-id="t1"] [data-act=tax-ok]');setVal('.trw[data-id="t1"] input[data-ch=tl]','600');await sleep(30);
+  has(tsum('hw'),T('Arbeitskosten 600,00 € → 20 %: 120,00 €','labour costs 600,00 € → 20 %: 120,00 €'),'Handwerker: 20 % der Arbeitskosten');
+  await click('.trw[data-id="t2"] [data-act=tax-ok]');setVal('.trw[data-id="t2"] input[data-ch=tl]','95,20');await sleep(30);
+  has(tsum('hw'),T('Bestätigt: 2 Zahlungen · 1.285,20 € · Arbeitskosten 695,20 € → 20 %: 139,04 €','Confirmed: 2 payments · 1.285,20 € · labour costs 695,20 € → 20 %: 139,04 €'),'Handwerker: Summe, Arbeitskosten und 20 % auf den Cent');
+  setVal('.trw[data-id="t2"] input[data-ch=tl]','200');await sleep(30);ok(H.S.entries.find(e=>e.id==='t2').tl===95.2,'Arbeitskosten höher als die Rechnung werden abgelehnt','gespeichert: '+H.S.entries.find(e=>e.id==='t2').tl);
+  ok(!$('.trw[data-id="t4"]')&&$('.tsec[data-sec="kb"] [data-act=tax-exp]'),'Viele gleiche Zahlungen (Kita) sind zusammengefasst');
+  await click('.tsec[data-sec="kb"] [data-act=tax-okall]');has(tsum('kb'),T('Bestätigt: 4 Zahlungen · 1.280,00 €','Confirmed: 4 payments · 1.280,00 €'),'„Alle 4 bestätigen“ bestätigt die ganze Gruppe');
+  await click('.trw[data-id="t13"] [data-act=tax-no]');ok(H.S.entries.find(e=>e.id==='t13').tn===1&&!$('.trw[data-id="t13"]'),'„Nicht relevant“ nimmt die Zahlung aus der Liste');
+  has(txt($('.tsec[data-sec="vs"]')),T('1 als nicht relevant markiert','1 marked as not relevant'),'… sie bleibt aber auffindbar');
+  await click('.tsec[data-sec="vs"] [data-act=tax-dis]');await click('.trw[data-id="t13"] [data-act=tax-undo]');ok(!H.S.entries.find(e=>e.id==='t13').tn&&$('.trw[data-id="t13"] [data-act=tax-ok]'),'„Wiederherstellen“ holt sie zurück');
+  await click('.trw[data-id="t13"] [data-act=tax-no]');eq(stats(),'9|6|3|6','Zähler nach den Entscheidungen');
+  await click('.trw[data-id="t1"] [data-act=tax-attach]');has(lastToast(),T('Bitte verbinden Sie zuerst Google Drive','Please connect Google Drive first'),'Beleg anhängen ohne Google Drive: klarer Hinweis');
+  const RID='1AbCdEfGhIjKlMnOpQrStUvWxYz0123456';H.S.entries.find(e=>e.id==='t1').rc=[{id:RID,n:'2026-03-14 Elektro Meier 1190 EUR.pdf',by:'partner@gmail.com'}];H.render();await sleep(20);
+  {const a=$('.trw[data-id="t1"] a.rcl');ok(a&&a.getAttribute('href')===`https://drive.google.com/file/d/${RID}/view`&&a.target==='_blank'&&/noopener/.test(a.rel),'Beleg ist als Link zu Google Drive angehängt (neuer Tab, sicher)',a?a.outerHTML.slice(0,160):'kein Link')}
+  eq(stats(),'9|6|3|5','„Beleg fehlt“ zählt nur noch die übrigen');
+  ok(!f.taxItems(2026).by.sp.some(x=>x.e.id==='t16'),'Patenschaft wird ohne Zuordnung nicht erkannt');
+  setVal('.tsec[data-sec="sp"] select[data-ch=taxcat]','c_pa');await sleep(30);ok(f.taxItems(2026).by.sp.some(x=>x.e.id==='t16')&&H.S.categories.find(c=>c.id==='c_pa').tax==='sp','„Kategorie immer dazunehmen“: Zahlungen der Kategorie erscheinen');
+  await click('.tsec[data-sec="hw"] [data-act=tax-add]');const qi=await waitFor('.ov #tp-q');setVal(qi,'Bauhaus');await sleep(20);await click(await waitFor('.ov [data-tpick="t11"]'));await sleep(20);
+  ok(H.S.entries.find(e=>e.id==='t11').tx==='hw'&&$('.trw[data-id="t11"]'),'„Zahlung hinzufügen“: eine nicht erkannte Zahlung von Hand zuordnen');
+  await nav('entries');
+  for(const [v,chk,name] of [['hw',e=>e.tx==='hw','Eintrag bearbeiten: Zahlung einem Steuerbereich zuordnen'],['_no',e=>!e.tx&&e.tn===1,'Eintrag bearbeiten: als nicht steuerrelevant markieren']]){
+   const b=document.createElement('button');b.dataset.act='edit';b.dataset.id='t15';$('#view').appendChild(b);await click(b);const s=await waitFor('.ov #m-tax');setVal(s,v);await click('.ov .mf .btn.pri');await sleep(20);ok(chk(H.S.entries.find(e=>e.id==='t15')),name)}
+  await nav('tax');await waitFor('.tx-stats');
+  await click('[data-act=tax-kmadd]');setVal('.kmr input[data-f=km]','23');await sleep(20);setVal('.kmr input[data-f=d]','210');await sleep(20);
+  eq(txt($('.kmr .kmv')),'= 1.835,40 €','Arbeitsweg: 23 km × 210 Tage × 0,38 € = 1.835,40 €');eq(H.S.taxd[0]&&H.S.taxd[0].p,'Ich','Arbeitsweg: vorgeschlagen wird die Person mit Gehalt');
+  H.ST.dl.length=0;await click('[data-act=tax-pack]');await sleep(80);const z=H.ST.dl.pop();
+  eq(z&&z.name,T('nestfolio-steuer-2026.zip','nestfolio-tax-2026.zip'),'Steuerpaket wird als ZIP-Datei erzeugt');has(lastToast(),T('1 nur als Link','1 only as a link'),'Beleg, der nicht geladen werden kann, steht als Link im Paket');
+  if(z){const Z=unzip(z.bytes),nm=Z.files.map(x=>x.name),R=T('Steuer 2026','Tax 2026'),td=new TextDecoder();
+   ok(Z.files.length===2&&nm[0]===`${R}/${T('Uebersicht 2026','Overview 2026')}.html`&&nm[1]===`${R}/${T('Zahlungen 2026','Payments 2026')}.csv`,'ZIP enthält Übersicht und Tabelle',nm.join(' | '));
+   ok(Z.files.every(x=>x.crcOk&&x.sizeOk&&x.meth===0)&&Z.count===2&&Z.cdOk,'ZIP-Datei ist gültig (Prüfsummen, Verzeichnis)');
+   const html=Z.files[0]?td.decode(Z.files[0].data):'',lines=(Z.files[1]?td.decode(Z.files[1].data):'').replace(/^﻿/,'').split('\r\n');
+   ok(lines.length===9,'Tabelle: Kopfzeile, 7 bestätigte Zahlungen und der Arbeitsweg',lines.length+' Zeilen');
+   eq(lines.find(l=>l.includes('14.03.2026')),`${T('Handwerkerleistungen','Tradespeople')};Anlage Haushaltsnahe Aufwendungen;14.03.2026;Elektro Meier GmbH · Rechnung 2026-031;Haus & Garten;Familie;;1190,00;600,00;https://drive.google.com/file/d/${RID}/view`,'Tabelle: Zeile mit Betrag, Arbeitskosten und Beleg-Link');
+   eq(lines[lines.length-1],`${T('Arbeitsweg','Commute')};Anlage N;;${T('23 km einfach × 210 Tage','23 km one way × 210 days')};;Ich;;1835,40;;`,'Tabelle: Arbeitsweg');
+   has(html,T('Rechnerisch 20 % der Arbeitskosten: 139,04 €','20 % of the labour costs: 139,04 €'),'Übersicht: 20 % der Arbeitskosten');has(html,`href="https://drive.google.com/file/d/${RID}/view"`,'Übersicht: Beleg als Link');
+   has(html,T('Nicht enthalten: 4 mögliche Zahlungen','Not included: 4 possible payments'),'Übersicht: nennt die noch nicht geprüften Zahlungen');has(html,T('Keine Steuerberatung','This is not tax advice'),'Übersicht: Hinweis keine Steuerberatung');
+   has(html,'1.835,40 €','Übersicht: Arbeitsweg');ok(!/<script/i.test(html),'Übersicht enthält kein Programm (nur Text und Tabellen)')}
+  const pr=H.ST.printed||0;await click('[data-act=tax-print]');ok((H.ST.printed||0)===pr+1&&txt($('#printarea h1'))===T('Steuerjahr 2026','Tax year 2026'),'„Übersicht drucken“ bereitet die Druckansicht vor');
+  H.load(FX);await sleep(20)});
  await section('Analyse',async()=>{
   await nav('analytics');await preset('12m');H.setDrill('t:expense');await sleep(30);
   const st=()=>{const o={};$$('#dstats .st').forEach(s=>o[txt($('.k',s))]={v:txt($('.v',s)),s:txt($('.s',s))});return o};
