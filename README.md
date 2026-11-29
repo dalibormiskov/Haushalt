@@ -8,7 +8,7 @@ A private household-finance app that runs in the browser (Mac, iPhone, any devic
 - Trends, heatmap, year-over-year comparison, drill-down per category
 - Bank statement import (Commerzbank CSV and similar), with learned rules
 - Wealth: accounts with balance check, investments and other assets with value history, mortgage and loans with special repayments and what-if scenarios, net worth over time
-- Loan import: load the bank's repayment plan (Tilgungsplan as CSV, one file per loan). The app takes over every payment exactly as the bank planned it (including payments moved to the next working day and commitment interest), checks the plan against its own calculation, and only calculates itself after the plan ends or from an extra special repayment on
+- Loan import: load the bank's repayment plan (Tilgungsplan as CSV, one file per loan). The app takes over every payment exactly as the bank planned it (including payments moved to the next working day and commitment interest), checks the plan against its own calculation, and only calculates itself after the plan ends or from an extra special repayment onwards. If you entered the loan by hand before, the import offers to attach the plan to it; a loan that seems to be counted twice (entered by hand and imported, or entered as the total of several plans) is flagged on the Wealth page and can be merged.
 - Family: share one household with your partner; everyone signs in with their own Google account
 - Works offline; changes sync when you're back online
 - Can be added to the iPhone home screen like an app
@@ -17,7 +17,8 @@ A private household-finance app that runs in the browser (Mac, iPhone, any devic
 
 *Settings → Self-test → Run self-test* checks the app on built-in test data in about 20 seconds, four times over: German and English, each in dark and light mode. It checks every total, average, trend and comparison, the charts (bar heights, lines, tooltips and axis labels are read back and compared with the numbers), net worth, account balances, the full loan repayment plan to the cent, bank import, backup/restore, CSV export, loan-plan import, language switch and basic security, plus whether every text on every page is easy to read (contrast) and whether any text is left in the wrong language. The expected values were calculated independently beforehand (exact decimal maths), not by the app itself.
 
-- It runs only on a device where the app is already unlocked, uses its own storage slot and a fixed date (15.11.2026), sends nothing to the internet and does not touch your own data.
+- It runs only on a device where the app is already unlocked, uses its own storage slot and a fixed date (15.11.2026), sends nothing to the internet and does not change your own data.
+- Last section, *Your loans (read only)*: reads the loans saved on the device (without changing them) and recalculates each one with a second, independent calculation, to the cent, including today's remaining debt. For an imported bank plan it also checks that the bank's figures add up and follow the same formula (balance × rate ÷ 12). A loan entered by hand is put side by side with the matching bank plan (or with several plans, if it was entered as their total): rate, payment, start, balance at the start of the plan, special repayments, month-by-month figures with the first differing month and the reason, remaining debt today and at the end of the fixed-rate period, and a warning if the same debt is counted twice. These are notes, not failed checks. The report then contains your loan figures, so only share it on purpose.
 - The test file is `selftest.js`. Upload it together with `index.html`.
 
 ## Where is my data?

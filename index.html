@@ -2,7 +2,7 @@
 <html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-JEtODGmVbkOaTVYaObFMcF0If7PJfv1KNoPSBej5IUA=' https://accounts.google.com/gsi/client https://apis.google.com https://www.gstatic.com; connect-src 'self' https://www.googleapis.com https://accounts.google.com/gsi/ https://content.googleapis.com https://apis.google.com; frame-src https://accounts.google.com/gsi/ https://docs.google.com https://drive.google.com https://content.googleapis.com; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style https://www.gstatic.com https://fonts.googleapis.com; img-src 'self' data: https://*.googleusercontent.com https://ssl.gstatic.com https://www.gstatic.com; font-src 'self' https://fonts.gstatic.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-GG+4qMoCzZ9vkHFs5TrqJp9x6QhDDOITH7+WPa1cDf8=' https://accounts.google.com/gsi/client https://apis.google.com https://www.gstatic.com; connect-src 'self' https://www.googleapis.com https://accounts.google.com/gsi/ https://content.googleapis.com https://apis.google.com; frame-src https://accounts.google.com/gsi/ https://docs.google.com https://drive.google.com https://content.googleapis.com; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style https://www.gstatic.com https://fonts.googleapis.com; img-src 'self' data: https://*.googleusercontent.com https://ssl.gstatic.com https://www.gstatic.com; font-src 'self' https://fonts.gstatic.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a0e16">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -307,8 +307,8 @@ if(window.top!==window.self){document.documentElement.innerHTML='';return}
 // self-test mode (Settings → Self-test): only on a device where the app is already unlocked; runs on its own test data
 // in a separate storage slot, with a fixed date and no network – your own data is never touched
 const ST=(()=>{try{if(new URLSearchParams(location.search).get('selftest')!=='1')return null;const r=JSON.parse(localStorage.getItem('hausbudget.app.v1')||'null');return r&&r.sync&&r.sync.on?{dl:[],net:0}:null}catch(e){return null}})();
-const ST_VER='8934d65897';
-if(ST){const D0=Date,t0=D0.now(),fixed=new D0(2026,10,15,10,0,0).getTime();window.Date=class extends D0{constructor(...a){super(...(a.length?a:[fixed+(D0.now()-t0)]))}static now(){return fixed+(D0.now()-t0)}};
+const ST_VER='520b80fc94';
+if(ST){const D0=Date,t0=D0.now(),fixed=new D0(2026,10,15,10,0,0).getTime();{const d=new D0();ST.realToday=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}window.Date=class extends D0{constructor(...a){super(...(a.length?a:[fixed+(D0.now()-t0)]))}static now(){return fixed+(D0.now()-t0)}};
  window.fetch=()=>{ST.net++;return Promise.reject(new Error('self-test: no network'))};const xo=XMLHttpRequest.prototype.open;XMLHttpRequest.prototype.open=function(){ST.net++;throw new Error('self-test: no network')}}
 /* ---------- basics ---------- */
 const APP_NAME='Haushalt'; // product name – change here only
@@ -1012,7 +1012,7 @@ function gdCard(){const h='<h3>'+Tx('☁️ Google Drive sync','☁️ Google-Dr
 
 /* ---------- family sharing ---------- */
 // Google Picker API key (restricted to this website in Google Cloud). Only needed to join a household that someone shared with you.
-const GOOGLE_API_KEY='';
+const GOOGLE_API_KEY='AIzaSyBn1jnIVrSS_srfqluS6gJurqOAnx6kzv4';
 const APP_ID=()=>(clientId().match(/^(\d+)-/)||[])[1]||'';
 const EMAIL_RE=/^[^\s@<>"']{1,64}@[^\s@<>"']{1,190}\.[a-z]{2,}$/i;
 function householdChoice(shared){if($('.ov [data-hh]'))return;const sh=(shared||[]).slice(0,5);
@@ -1026,7 +1026,7 @@ function householdChoice(shared){if($('.ov [data-hh]'))return;const sh=(shared||
   else pickShared()}))}
 function joinFile(id,owner){if(!ID_RE.test(id||''))return;S.sync.mode='member';S.sync.fileId=id;S.sync.owner=String(owner||'').slice(0,190);write();syncNow(true).then(()=>{if(SY.state==='ok')toast(Tx('You joined the household','Sie sind dem Haushalt beigetreten'),'ok')})}
 function loadPicker(){if(SY.pk)return SY.pk;SY.pk=new Promise((res,rej)=>{const go=()=>gapi.load('picker',{callback:res,onerror:()=>{SY.pk=null;rej(new Error('picker'))}});if(window.gapi&&gapi.load)return go();const sc=document.createElement('script');sc.src='https://apis.google.com/js/api.js';sc.async=true;sc.onload=go;sc.onerror=()=>{SY.pk=null;rej(new Error('offline'))};document.head.appendChild(sc)});SY.pk.catch(()=>{});return SY.pk}
-async function pickShared(){if(!GOOGLE_API_KEY)return toast(Tx('Joining is not set up yet: the Google Picker API key is missing in the app (see setup guide).','Beitreten ist noch nicht eingerichtet: In der App fehlt der Google-Picker-API-Schlüssel (siehe Einrichtungsanleitung).'),'err');
+async function pickShared(){if(!GOOGLE_API_KEY)return toast(Tx('Joining is not set up yet: whoever set up the app still has to add the Google Picker API key (setup guide, step 7).','Beitreten ist noch nicht eingerichtet: Wer die App eingerichtet hat, muss noch den Google-Picker-API-Schlüssel eintragen (Einrichtungsanleitung, Schritt 7).'),'err');
  if(!tokenValid())return signIn(false);
  try{await loadPicker()}catch(e){return toast(Tx('Could not load the Google file picker','Die Google-Dateiauswahl konnte nicht geladen werden'),'err')}
  const view=new google.picker.DocsView(google.picker.ViewId.DOCS).setMimeTypes('application/json').setOwnedByMe(false).setIncludeFolders(false).setQuery(DFILE);
@@ -1237,11 +1237,11 @@ function parsePlan(rows,hd,fname){const c=hd.c,v=(r,k)=>{if(c[k]==null)return 0;
  // the interest basis: the bank's column if there is one, otherwise the balance after the previous payment
  const basis=i=>R[i].cap||(i?R[i-1].bal:R[i].bal+R[i].pr+R[i].sp);
  const est=reg.length?median(reg.map(o=>o.int*1200/basis(R.indexOf(o)))):0;
- let rate=Math.round(est*100)/100,fit=-1;for(const dec of [2,3]){const rt=Math.round(est*10**dec)/10**dec,f=reg.filter(o=>Math.abs(Math.round(basis(R.indexOf(o))*(rt/100/12)*100)/100-o.int)<0.005).length;if(f>fit){fit=f;rate=rt}}
+ let rate=Math.round(est*100)/100,fit=-1;for(const dec of [2,3]){const rt=Math.round(est*10**dec)/10**dec,f=reg.filter(o=>Math.abs(loanInt(basis(R.indexOf(o)),rt)-o.int)<0.005).length;if(f>fit){fit=f;rate=rt}}
  // does the app's own calculation give the same result as the bank, payment by payment?
  let same=0,diff=0,maxD=0;const odd=[];
  R.forEach((o,i)=>{const isReg=o.int>0&&o.pr>0&&Math.abs(o.int+o.pr-pay)<0.005;if(!isReg){odd.push(o);return}
-  const prev=i?R[i-1].bal:o.bal+o.pr+o.sp,int=Math.round(prev*(rate/100/12)*100)/100,bal=Math.round((prev-(pay-int)-o.sp)*100)/100,dd=Math.max(Math.abs(int-o.int),Math.abs(bal-o.bal));
+  const prev=i?R[i-1].bal:o.bal+o.pr+o.sp,int=loanInt(prev,rate),bal=Math.round((prev-(pay-int)-o.sp)*100)/100,dd=Math.max(Math.abs(int-o.int),Math.abs(bal-o.bal));
   if(dd<0.005)same++;else{diff++;maxD=Math.max(maxD,dd)}});
  const f=String(fname||'').replace(/\.[a-z]+$/i,''),om=f.match(/(\d{4,9})\s*(?:EUR|€)/i);
  const name=(f.split(/[_\s-]+(?:\d{4,}\s*(?:EUR|€)|IBAN|Monatsraten|Tilgungsplan|Leistungsplan|Jahres)/i)[0]||'').replace(/[_-]+/g,' ').trim()||Tx('Loan','Darlehen');
@@ -1257,6 +1257,7 @@ function planFrom(rows,hd,fname){
  const P=parsePlan(rows,hd,fname);if(!P){toast(Tx(`${fname}: not enough payments in the file`,`${fname}: zu wenige Raten in der Datei`),'err');return nextPlan()}
  planModal(P,fname)}
 function planModal(P,fname){const m=curM(),ex=S.loans.find(l=>l.start===P.start&&Math.abs(l.principal-P.principal)<0.01)||S.loans.find(l=>l.plan&&l.plan.file===fname);
+ const man=ex?[]:S.loans.filter(l=>!l.plan),probe={rate:P.rate,payment:P.pay,principal:P.principal,orig:P.orig,name:P.name},twin=man.map(l=>({l,s:loanTwinScore(l,probe)})).sort((a,b)=>b.s-a.s).find(x=>x.s>=4);
  const today=P.rows.filter(o=>o.d<=todayStr()),balNow=today.length?today[today.length-1].bal:P.principal,exp=S.categories.filter(c=>!c.demo&&c.type==='expense');
  const cat=ex?ex.catId:((exp.find(c=>/hypothek|baufinanz|darlehen|kredit|immobil/i.test(c.name))||{}).id||'');
  const nReg=P.same+P.diff,odd=P.odd.map(o=>`${fmtDate(o.d)}: ${Tx('interest','Zinsen')} ${money2(o.int)}${o.pr?`, ${Tx('repayment','Tilgung')} ${money2(o.pr)}`:` (${Tx('no repayment','ohne Tilgung')})`}${o.oth?`, ${Tx('other amounts','Sonstige Beträge')} ${money2(o.oth)}`:''}`);
@@ -1268,6 +1269,7 @@ function planModal(P,fname){const m=curM(),ex=S.loans.find(l=>l.start===P.start&
   <div class="note-box mt" id="pl-check" style="border-color:${ok?'rgba(52,211,153,.45)':'rgba(251,191,36,.5)'}">${ok?`✅ <b>${Tx('The app calculates exactly like the bank.','Die App rechnet genauso wie die Bank.')}</b> ${Tx(`All ${nReg} regular payments checked: interest, repayment and remaining balance match to the cent.`,`Alle ${nReg} regulären Raten nachgerechnet: Zinsen, Tilgung und Restschuld stimmen auf den Cent.`)}`
    :`⚠️ <b>${Tx(`The bank calculates ${P.diff} of ${nReg} payments slightly differently`,`Die Bank rechnet ${P.diff} von ${nReg} Raten etwas anders`)}</b> (${Tx('largest difference','größte Abweichung')} ${money2(P.maxD)}). ${Tx('For the whole plan the app uses the bank’s figures; it only calculates itself after the plan ends or for your what-if scenarios.','Für die Laufzeit des Plans verwendet die App die Zahlen der Bank; selbst gerechnet wird nur nach dem Planende oder in Ihren Szenarien.')}`}
    ${odd.length?`<div style="margin-top:6px">${Tx('Taken over exactly as in the plan:','Genau wie im Plan übernommen:')} ${odd.slice(0,3).map(esc).join(' · ')}${odd.length>3?' …':''}</div>`:''}${P.notes.length?`<div class="mut" style="margin-top:6px">${P.notes.slice(0,3).map(esc).join(' · ')}</div>`:''}</div>
+  ${man.length?`<label class="fl mt">${Tx('Does this plan belong to a loan you entered by hand?','Gehört der Plan zu einem schon eingegebenen Kredit?')}<select id="pl-to"><option value="">${Tx('No – create a new loan','Nein – als neuen Kredit anlegen')}</option>${man.map(l=>`<option value="${l.id}" ${twin&&twin.l===l?'selected':''}>${esc(l.name)} · ${pct(l.rate)} · ${money2(l.payment>0?l.payment:l.principal*(l.rate+(l.repay||0))/1200)}</option>`).join('')}</select></label><div class="hint">${twin?Tx(`“${esc(twin.l.name)}” looks like the same loan. Attaching the plan to it avoids counting the debt twice; its special repayments are kept.`,`„${esc(twin.l.name)}“ sieht nach demselben Kredit aus. Wenn Sie den Plan dort anhängen, wird die Schuld nicht doppelt gezählt; seine Sondertilgungen bleiben erhalten.`):Tx('Attaching the plan to a loan you entered avoids counting the debt twice; its special repayments are kept.','Wenn Sie den Plan an einen eingegebenen Kredit anhängen, wird die Schuld nicht doppelt gezählt; seine Sondertilgungen bleiben erhalten.')}</div>`:''}
   ${ex?`<div class="banner mt"><span>ℹ️ ${Tx(`This plan belongs to “${esc(ex.name)}” – importing it updates that loan (your special repayments are kept).`,`Dieser Plan gehört zu „${esc(ex.name)}“ – der Import aktualisiert diesen Kredit (Ihre Sondertilgungen bleiben erhalten).`)}</span></div>`:''}
   <div class="two mt"><label class="fl">${Tx('Name','Name')}<input id="pl-name" value="${esc(ex?ex.name:P.name)}"></label><label class="fl">${Tx('Bank / lender','Bank / Kreditgeber')}<input id="pl-lender" value="${esc(ex?ex.lender:'')}" placeholder="${Tx('e.g. Commerzbank','z. B. Commerzbank')}"></label></div>
   <div class="two"><label class="fl">${Tx('Fixed interest until (month)','Zinsbindung bis (Monat)')}<input id="pl-f" value="${ex&&ex.fixedUntil?ex.fixedUntil:P.end}"></label><label class="fl">${Tx('Rate after fixed period (assumption)','Zins nach Zinsbindung (Annahme)')}<input id="pl-fr" inputmode="decimal" value="${ex&&ex.followRate!=null?amtStr(ex.followRate):''}" placeholder="${Tx('same as now','wie bisher')}"></label></div>
@@ -1281,27 +1283,32 @@ function planModal(P,fname){const m=curM(),ex=S.loans.find(l=>l.start===P.start&
   const o={name:name.slice(0,60),lender:g('#pl-lender').slice(0,60),person:g('#pl-person').slice(0,60),principal:P.principal,rate:P.rate,start:P.start,payment:P.pay,repay:0,fixedUntil:fx||'',specialMax:sm>0?Math.round(sm*100)/100:0,catId:g('#pl-cat')||'',
    plan:{rows:P.rows.map(r=>[r.m,r.int,r.pr,r.sp,r.oth,r.bal,r.d]),file:String(fname).slice(0,120),notes:P.notes,first:P.first,last:P.last}};
   if(og>0)o.orig=Math.round(og*100)/100;
-  if(ex){delete ex.followRate;delete ex.orig;Object.assign(ex,o);if(fr!=null)ex.followRate=fr}else{o.id=uid();o.specials=[];if(fr!=null)o.followRate=fr;S.loans.push(o)}
-  save();S.ui.view='wealth';render();toast(ex?Tx('Plan updated','Plan aktualisiert'):Tx(`Loan created – ${P.rows.length} payments taken over from the bank’s plan`,`Darlehen angelegt – ${P.rows.length} Raten aus dem Plan der Bank übernommen`),'ok');setTimeout(nextPlan,120)}}],null,{wide:true})}
+  const to=!ex&&$('#pl-to',ov)&&$('#pl-to',ov).value?S.loans.find(l=>l.id===$('#pl-to',ov).value):null,tg=ex||to;
+  if(to&&name===P.name)o.name=to.name;if(to){['lender','person','catId'].forEach(k=>{if(!o[k]&&to[k])o[k]=to[k]})}
+  if(tg)tg.specials=(tg.specials||[]).filter(x=>!P.rows.some(r=>r.m===x.d&&Math.abs(r.sp-x.a)<0.01)); // already in the bank's plan → not twice
+  if(tg){const keepFr=tg.followRate;delete tg.followRate;delete tg.orig;Object.assign(tg,o);if(fr!=null)tg.followRate=fr;else if(to&&keepFr!=null)tg.followRate=keepFr}else{o.id=uid();o.specials=[];if(fr!=null)o.followRate=fr;S.loans.push(o)}
+  save();S.ui.view='wealth';render();toast(tg?Tx('Plan updated','Plan aktualisiert'):Tx(`Loan created – ${P.rows.length} payments taken over from the bank’s plan`,`Darlehen angelegt – ${P.rows.length} Raten aus dem Plan der Bank übernommen`),'ok');setTimeout(nextPlan,120)}}],null,{wide:true})}
 
 // With an imported bank plan (l.plan.rows: [month, interest, repayment, special, other, balance]) the bank's rows are used
 // for the months they cover. From the first extra special repayment (yours or a what-if) – and after the plan ends –
 // the app calculates itself: interest = balance × rate / 12, rounded to the cent (this matches the bank plans we checked).
+// one month's interest in exact cents: balance × yearly rate ÷ 12, rounded half up (integer maths, no floating-point drift)
+const loanInt=(bal,ratePct)=>Math.floor((2*Math.round(bal*100)*Math.round(ratePct*1000)+1200000)/2400000)/100;
 function loanSchedule(l,opt){opt=opt||{};
  const p2=n=>String(n).padStart(2,'0'),addMo=(k,n)=>{let y=+k.slice(0,4),m=+k.slice(5,7)-1+n;y+=Math.floor(m/12);m=((m%12)+12)%12;return `${y}-${p2(m+1)}`};
- const r0=l.rate/100/12,fr=opt.followRate!=null?opt.followRate:(l.followRate!=null?l.followRate:l.rate),r1=fr/100/12;
- const pay=Math.round((l.payment>0?l.payment:l.principal*(l.rate+l.repay)/100/12)*100)/100;
+ const fr=opt.followRate!=null?opt.followRate:(l.followRate!=null?l.followRate:l.rate);
+ const pay=l.payment>0?Math.round(l.payment*100)/100:loanInt(l.principal,l.rate+(l.repay||0));
  const sp={};(l.specials||[]).forEach(x=>{sp[x.d]=(sp[x.d]||0)+x.a});
  const rows=[];let bal=l.principal,k=l.start,totI=0,totP=0,totS=0,totO=0,stuck=false,dev=null;
  const P=l.plan&&l.plan.rows&&l.plan.rows.length?l.plan.rows:null;
  if(P){const p0=P[0][0];let d='9999-99';(l.specials||[]).forEach(x=>{if(x.d>=p0&&x.d<d)d=x.d});
   if(opt.annual){let a=opt.from&&opt.from>p0?opt.from:p0;while(+a.slice(5)!==(opt.month||12))a=addMo(a,1);if(a<d)d=a}
   for(const r of P){if(r[0]>=d){dev=r[0];break}rows.push({m:r[0],d:r[6]||'',int:r[1],pr:r[2],sp:r[3],oth:r[4],bal:r[5],rate:l.rate,bank:true});totI+=r[1];totP+=r[2];totS+=r[3];totO+=r[4];bal=r[5];k=addMo(r[0],1)}}
- for(let g=rows.length;g<720&&bal>0.004;g++){const rate=(l.fixedUntil&&k>l.fixedUntil)?r1:r0;
-  const int=Math.round(bal*rate*100)/100;if(pay<=int+0.004&&!sp[k]&&!opt.annual){stuck=true;break}
+ for(let g=rows.length;g<720&&bal>0.004;g++){const rate=(l.fixedUntil&&k>l.fixedUntil)?fr:l.rate;
+  const int=loanInt(bal,rate);if(pay<=int+0.004&&!sp[k]&&!opt.annual){stuck=true;break}
   const pr=Math.min(Math.max(pay-int,0),bal);bal=Math.round((bal-pr)*100)/100;
   let s=sp[k]||0;if(opt.annual&&k>=(opt.from||'0000-00')&&+k.slice(5)===(opt.month||12))s+=opt.annual;s=Math.min(s,bal);bal=Math.round((bal-s)*100)/100;
-  rows.push({m:k,int,pr:Math.round(pr*100)/100,sp:s,oth:0,bal,rate:rate*1200});totI+=int;totP+=pr;totS+=s;k=addMo(k,1)}
+  rows.push({m:k,int,pr:Math.round(pr*100)/100,sp:s,oth:0,bal,rate});totI+=int;totP+=pr;totS+=s;k=addMo(k,1)}
  const r2=x=>Math.round(x*100)/100;
  return{rows,pay,totI:r2(totI),totP:r2(totP),totS:r2(totS),totO:r2(totO),end:rows.length?rows[rows.length-1].m:l.start,stuck,planEnd:P?P[P.length-1][0]:null,dev}}
 // remaining debt: for a month (YYYY-MM) after that month's payment; for a day (YYYY-MM-DD) after the last payment due by then
@@ -1359,7 +1366,31 @@ function accCard(today,MV){return `<div class="card mt"><div class="ch"><div><h3
 function astCard(today){return `<div class="card mt"><div class="ch"><div><h3>💎 ${Tx('Assets & other debts','Vermögenswerte & sonstige Schulden')}</h3><div class="hint">${Tx('Investment accounts, retirement, property, cars, gold … Update the value whenever you like – the history builds up automatically.','Depots, Altersvorsorge, Immobilien, Autos, Gold … Aktualisieren Sie den Wert, wann Sie möchten – der Verlauf entsteht automatisch.')}</div></div><button class="btn" data-wact="ast-add">+ ${Tx('Asset','Vermögenswert')}</button></div>
  ${S.assets.length?`<div class="tscroll"><table class="wt"><thead><tr><th>${Tx('Name','Name')}</th><th class="hm">${Tx('Person','Person')}</th><th class="r">${Tx('Value','Wert')}</th><th></th></tr></thead><tbody>${S.assets.map(x=>{const v=assetVal(x,today),last=x.vals[x.vals.length-1],prev=x.vals.length>1?x.vals[x.vals.length-2]:null;
   return `<tr><td><b>${esc(x.name)}</b><div class="tl-s"><i class="dot" style="background:${WCOL[x.kind]||'#f87171'}"></i> ${AKIND_L[x.kind]()}${last?` · ${Tx('updated','aktualisiert')} ${fmtDate(last.d)}`:''}</div></td><td class="hm">${esc(x.person||'–')}</td><td class="r num"><b class="${x.kind==='debt'?'neg':''}">${v==null?'–':(x.kind==='debt'?'−':'')+money2(v)}</b>${prev&&last?`<div class="tl-s">${last.v>=prev.v?'▲':'▼'} ${money(Math.abs(last.v-prev.v))}</div>`:''}</td><td class="act"><button class="btn sm" data-wact="ast-val" data-id="${x.id}">${Tx('New value','Neuer Wert')}</button><button class="ib" title="${Tx('Edit','Bearbeiten')}" data-wact="ast-edit" data-id="${x.id}">${ic('edit')}</button></td></tr>`}).join('')}</tbody></table></div>`:`<div class="empty">${Tx('Nothing yet.','Noch nichts erfasst.')}</div>`}</div>`}
+// how likely a loan typed in by hand and one from a bank plan are the same loan (≥ 4: very likely)
+function loanTwinScore(a,b){const pay=l=>l.payment>0?l.payment:l.principal*((l.rate||0)+(l.repay||0))/1200,pa=pay(a),pb=pay(b),dr=Math.abs((a.rate||0)-(b.rate||0));let s=0;
+ if(dr<=0.051)s+=3;else if(dr<=0.3)s+=1;if(Math.abs(pa-pb)<=1)s+=3;else if(Math.abs(pa-pb)<=Math.max(30,pb*0.05))s+=1;
+ const amts=[b.principal,b.orig].filter(x=>x>0),near=v=>v>0&&amts.some(x=>Math.abs(v-x)<=x*0.02);if(near(a.principal)||near(a.orig))s+=2;
+ const na=String(a.name||'').match(/\d+/g)||[],nb=String(b.name||'').match(/\d+/g)||[];if(na.some(x=>nb.includes(x)))s+=1;return s}
+function loanTwins(loans){loans=loans||S.loans;const man=loans.filter(l=>!l.plan),pl=loans.filter(l=>l.plan),c=[],used=new Set(),out=[];
+ man.forEach(a=>pl.forEach(b=>{const s=loanTwinScore(a,b);if(s>=4)c.push({a,b,s})}));c.sort((x,y)=>y.s-x.s);
+ c.forEach(x=>{if(used.has(x.a.id)||used.has(x.b.id))return;used.add(x.a.id);used.add(x.b.id);out.push(x)});return out}
+// a loan entered by hand as the total of several bank plans (e.g. one "mortgage" for three Darlehen)
+function loanCombos(loans){loans=loans||S.loans;const tw=loanTwins(loans),used=new Set(tw.flatMap(x=>[x.a.id,x.b.id])),P=loans.filter(l=>l.plan&&!used.has(l.id)).slice(0,6),out=[];
+ loans.filter(l=>!l.plan&&!used.has(l.id)).forEach(a=>{const pa=a.payment>0?a.payment:loanInt(a.principal,a.rate+(a.repay||0));let best=null;
+  for(let mask=3;mask<(1<<P.length);mask++){const set=P.filter((x,i)=>mask&(1<<i));if(set.length<2||set.some(b=>out.some(o=>o.set.includes(b))))continue;
+   const sp=set.reduce((s,b)=>s+b.payment,0),so=set.reduce((s,b)=>s+(b.orig||b.principal),0),sb=set.reduce((s,b)=>s+b.principal,0);
+   if((Math.abs(sp-pa)<=Math.max(2,pa*0.01)||Math.abs(so-a.principal)<=a.principal*0.005||Math.abs(sb-a.principal)<=a.principal*0.005)&&(!best||set.length>best.length))best=set}
+  if(best)out.push({a,set:best})});return out}
+function loanMerge(aId,bId){const a=S.loans.find(l=>l.id===aId),b=S.loans.find(l=>l.id===bId);if(!a||!b)return;
+ const sp=(a.specials||[]).filter(x=>!(b.specials||[]).some(y=>y.d===x.d&&Math.abs(y.a-x.a)<0.01));
+ modal(Tx('Merge loans','Kredite zusammenführen'),`<p>${Tx(`“${esc(a.name)}” (entered by hand) will be deleted. “${esc(b.name)}” with the bank’s repayment plan stays, so the debt is counted once.`,`„${esc(a.name)}“ (von Hand eingegeben) wird gelöscht. „${esc(b.name)}“ mit dem Tilgungsplan der Bank bleibt – so wird die Schuld nur einmal gezählt.`)}</p>
+  ${sp.length?`<p>${Tx('Special repayments recorded on the entered loan. Tick those the bank’s plan does not contain yet (e.g. paid after the plan was made):','Sondertilgungen beim eingegebenen Kredit. Haken Sie die an, die im Plan der Bank noch nicht enthalten sind (z. B. nach Erstellung des Plans gezahlt):')}</p>${sp.map((x,i)=>`<label style="display:flex;gap:8px;align-items:center;margin:6px 0;font-weight:500"><input type="checkbox" data-sp="${i}" checked> ${money2(x.a)} · ${mLong(x.d)}</label>`).join('')}`:`<p class="mut">${Tx('The entered loan has no special repayments.','Der eingegebene Kredit hat keine Sondertilgungen.')}</p>`}`,
+ [{label:Tx('Cancel','Abbrechen')},{label:Tx('Merge','Zusammenführen'),cls:'pri',fn:ov=>{const keep=sp.filter((x,i)=>{const c=$(`[data-sp="${i}"]`,ov);return c&&c.checked});
+  b.specials=(b.specials||[]).concat(keep).sort((x,y)=>x.d<y.d?-1:1);['catId','person','lender'].forEach(k=>{if(!b[k]&&a[k])b[k]=a[k]});if(b.followRate==null&&a.followRate!=null)b.followRate=a.followRate;if(!b.specialMax&&a.specialMax)b.specialMax=a.specialMax;
+  S.loans=S.loans.filter(l=>l.id!==a.id);save();render();toast(Tx('Loans merged','Kredite zusammengeführt'),'ok')}}])}
 function loanCard(SC){const m=todayStr();return `<div class="card mt"><div class="ch"><div><h3>🏠 ${Tx('Mortgage & loans','Baufinanzierung & Kredite')}</h3><div class="hint">${Tx('Balances follow the repayment schedule. Open a loan to see special repayments and what-if scenarios.','Restschulden folgen dem Tilgungsplan. Öffnen Sie einen Kredit für Sondertilgungen und Szenarien.')}</div></div><div class="brow"><button class="btn" data-wact="plan-import">${Tx('Import repayment plan','Tilgungsplan importieren')}</button><button class="btn" data-wact="loan-add">+ ${Tx('Loan','Kredit')}</button></div></div>
+ ${loanTwins().map(({a,b})=>`<div class="banner mt" style="align-items:center"><span>⚠️ ${Tx(`“${esc(a.name)}” (entered) and “${esc(b.name)}” (bank plan) look like the same loan – the debt is then counted twice. Settings → Self-test compares them in detail.`,`„${esc(a.name)}“ (eingegeben) und „${esc(b.name)}“ (Bankplan) sehen nach demselben Kredit aus – die Schuld wird dann doppelt gezählt. Einstellungen → Selbsttest vergleicht beide genau.`)}</span><button class="btn" data-wact="loan-merge" data-a="${a.id}" data-b="${b.id}">${Tx('Merge','Zusammenführen')}</button></div>`).join('')}
+ ${loanCombos().map(({a,set})=>`<div class="banner mt" style="align-items:center"><span>⚠️ ${Tx(`“${esc(a.name)}” (entered) looks like the total of ${set.map(b=>'“'+esc(b.name)+'”').join(' + ')} (bank plans) – the debt is then counted twice. Delete the entered loan if the plans replace it (enter its special repayments on the matching plan first).`,`„${esc(a.name)}“ (eingegeben) sieht nach der Summe von ${set.map(b=>'„'+esc(b.name)+'“').join(' + ')} (Bankpläne) aus – die Schuld wird dann doppelt gezählt. Löschen Sie den eingegebenen Kredit, wenn die Pläne ihn ersetzen (Sondertilgungen vorher beim passenden Plan eintragen).`)}</span><button class="btn" data-wact="loan-open" data-id="${a.id}">${Tx('Open','Öffnen')}</button></div>`).join('')}
  ${S.loans.length?`<div class="tscroll"><table class="wt"><thead><tr><th>${Tx('Loan','Kredit')}</th><th class="r">${Tx('Remaining','Restschuld')}</th><th class="r hm">${Tx('Rate','Zins')}</th><th class="hm">${Tx('Fixed until','Zinsbindung bis')}</th><th class="hm">${Tx('Paid off','Abbezahlt')}</th></tr></thead><tbody>${S.loans.map(l=>{const s=SC[l.id],b=loanBalanceAt(l,s,m),fx=l.fixedUntil?loanBalanceAt(l,s,l.fixedUntil):null;
   return `<tr class="clk" data-wact="loan-open" data-id="${l.id}"><td><b>${esc(l.name)}</b>${l.plan?` <span class="tag" title="${esc(l.plan.file)}">${Tx('bank plan','Bankplan')}</span>`:''}<div class="tl-s">${esc(l.lender||'')}${l.lender?' · ':''}${money2(s.pay)}/${Tx('month','Monat')}${s.stuck?` · <span style="color:var(--exp)">${Tx('payment too low','Rate zu niedrig')}</span>`:''}</div><div class="tl-s om">${pct(l.rate)}${l.fixedUntil?` · ${Tx('fixed until','Zinsbindung bis')} ${mLong(l.fixedUntil)}`:''}${s.stuck?'':` · ${Tx('paid off','abbezahlt')} ${mLong(s.end)}`}</div></td><td class="r num"><b>${money(b)}</b></td><td class="r num hm">${pct(l.rate)}</td><td class="hm">${l.fixedUntil?`${mLong(l.fixedUntil)}<div class="tl-s">${Tx('then','dann')} ${money(fx)}</div>`:'–'}</td><td class="hm">${s.stuck?'–':mLong(s.end)}</td></tr>`}).join('')}</tbody></table></div>`:`<div class="empty">${Tx('No loans – or add your mortgage to see the repayment plan.','Keine Kredite – oder erfassen Sie Ihre Baufinanzierung, um den Tilgungsplan zu sehen.')}</div>`}</div>`}
 const personDL=()=>`<datalist id="dl-pw">${personsList().map(p=>`<option value="${esc(p)}">`).join('')}</datalist>`;
@@ -1447,7 +1478,7 @@ function loanOpen(l){let sc={annual:l.specialMax||0,month:12,followRate:l.follow
 document.addEventListener('click',e=>{const t=e.target.closest('[data-wact]');if(!t||t.closest('.popover'))return;const a=t.dataset.wact,id=t.dataset.id;
  if(a==='acc-add')accForm();else if(a==='acc-edit')accForm(S.accounts.find(x=>x.id===id));else if(a==='acc-check')accCheck(S.accounts.find(x=>x.id===id));
  else if(a==='ast-add')astForm();else if(a==='ast-edit')astForm(S.assets.find(x=>x.id===id));else if(a==='ast-val')astVal(S.assets.find(x=>x.id===id));
- else if(a==='loan-add')loanForm();else if(a==='plan-import')$('#planfile').click();else if(a==='loan-open')loanOpen(S.loans.find(x=>x.id===id));
+ else if(a==='loan-add')loanForm();else if(a==='plan-import')$('#planfile').click();else if(a==='loan-merge')loanMerge(t.dataset.a,t.dataset.b);else if(a==='loan-open')loanOpen(S.loans.find(x=>x.id===id));
  else if(a==='nw-range'){NWR=t.dataset.r;render()}});
 
 /* ---------- events ---------- */
@@ -1534,7 +1565,7 @@ if(ST){window.__hbst={ST,get S(){return S},get F(){return F},render,
   load(doc){doc=JSON.parse(JSON.stringify(doc));const th=S&&S.ui&&S.ui.theme;S=Object.assign(migrate(doc),sanitizeDoc(doc));S.sync=SYNC0();S.ui={theme:th==='light'?'light':'dark',view:'dashboard',filter:null};S.meta.pristine=false;S.meta.lastBackup=Date.now();
    F={preset:'12m',from:null,to:null,years:[],gran:'month',groups:[],persons:[]};HIDDEN={};EXPANDED=new Set();DRILL=null;YOY='expense';HEAT='row';SEARCH='';QA={date:todayStr(),cat:'',acct:''};rebuildHash();applyPreset('12m');render()},
   setF(o){Object.assign(F,o);persistUI();render()},setDrill(k){DRILL=k;render()},
-  fn:{parseAmt,parseBankAmt,parseDate,periodHint,fit,trend,mdiff,sanitizeDoc,money,money2,nf1:v=>nf1.format(v),loanSchedule,handleCsv,catMap,planFiles}};
+  fn:{parseAmt,parseBankAmt,parseDate,periodHint,fit,trend,mdiff,sanitizeDoc,money,money2,nf1:v=>nf1.format(v),loanSchedule,handleCsv,catMap,planFiles,loanTwinScore,loanTwins,loanInt,loanBalanceAt,loanDue}};
  const sc=document.createElement('script');sc.src='selftest.js?v='+ST_VER;sc.onerror=()=>{document.body.insertAdjacentHTML('beforeend','<div class="banner" style="position:fixed;left:16px;right:16px;bottom:16px;z-index:99">'+Tx('The self-test file (selftest.js) is missing next to index.html.','Die Selbsttest-Datei (selftest.js) fehlt neben der index.html.')+' <a class="btn" href="./">'+Tx('Back','Zurück')+'</a></div>')};document.head.appendChild(sc)}
 })();
 </script>
