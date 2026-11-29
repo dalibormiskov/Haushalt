@@ -2,7 +2,7 @@
 <html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-pkfaMaG0TCifHn5x/9CEdIbZfMZShNsw1UdL89LaAwI=' https://accounts.google.com/gsi/client https://apis.google.com https://www.gstatic.com; connect-src 'self' https://www.googleapis.com https://accounts.google.com/gsi/ https://content.googleapis.com https://apis.google.com; frame-src https://accounts.google.com/gsi/ https://docs.google.com https://drive.google.com https://content.googleapis.com; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style https://www.gstatic.com https://fonts.googleapis.com; img-src 'self' data: https://*.googleusercontent.com https://ssl.gstatic.com https://www.gstatic.com; font-src 'self' https://fonts.gstatic.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-JEtODGmVbkOaTVYaObFMcF0If7PJfv1KNoPSBej5IUA=' https://accounts.google.com/gsi/client https://apis.google.com https://www.gstatic.com; connect-src 'self' https://www.googleapis.com https://accounts.google.com/gsi/ https://content.googleapis.com https://apis.google.com; frame-src https://accounts.google.com/gsi/ https://docs.google.com https://drive.google.com https://content.googleapis.com; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style https://www.gstatic.com https://fonts.googleapis.com; img-src 'self' data: https://*.googleusercontent.com https://ssl.gstatic.com https://www.gstatic.com; font-src 'self' https://fonts.gstatic.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a0e16">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -15,9 +15,9 @@
 <title>Haushalt</title>
 <meta name="robots" content="noindex,nofollow,noarchive">
 <style>
-:root,[data-theme=dark]{--bg:#0a0e16;--bg2:#0f1522;--card:#131a29;--card2:#1a2234;--line:#222c42;--text:#e9edf6;--muted:#8a94aa;--faint:#5f6a83;--acc:#7c8cff;--inc:#34d399;--exp:#fb7185;--sav:#a78bfa;--trd:#fbbf24;--net:#60a5fa;--shadow:0 10px 30px rgba(0,0,0,.35)}
+:root,[data-theme=dark]{--bg:#0a0e16;--bg2:#0f1522;--card:#131a29;--card2:#1a2234;--line:#222c42;--text:#e9edf6;--muted:#8a94aa;--faint:#8691a7;--acc:#7c8cff;--acc-t:#8f9cff;--inc:#34d399;--exp:#fb7185;--sav:#a78bfa;--trd:#fbbf24;--net:#60a5fa;--shadow:0 10px 30px rgba(0,0,0,.35)}
 [data-theme=dark]{color-scheme:dark}[data-theme=light]{color-scheme:light}
-[data-theme=light]{--bg:#f4f6fb;--bg2:#eceff6;--card:#ffffff;--card2:#f1f4f9;--line:#e2e7f0;--text:#0f172a;--muted:#5b6475;--faint:#8a93a6;--shadow:0 10px 30px rgba(15,23,42,.08)}
+[data-theme=light]{--bg:#f4f6fb;--bg2:#eceff6;--card:#ffffff;--card2:#f1f4f9;--line:#e2e7f0;--text:#0f172a;--muted:#5b6475;--faint:#646c80;--inc:#047857;--exp:#be123c;--sav:#6d28d9;--trd:#92400e;--net:#1d4ed8;--acc-t:#4f46e5;--shadow:0 10px 30px rgba(15,23,42,.08)}
 *{box-sizing:border-box}
 html,body{margin:0;min-height:100%;overflow-x:hidden}
 body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Inter,system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.4;-webkit-font-smoothing:antialiased}
@@ -66,7 +66,7 @@ a.btn{text-decoration:none;color:inherit}
 .ib{border:0;background:none;color:var(--muted);cursor:pointer;padding:5px;border-radius:8px;display:inline-grid;place-items:center}
 .ib:hover{background:var(--card2);color:var(--text)}
 .ib svg{width:16px;height:16px}
-.link{border:0;background:none;color:var(--acc);cursor:pointer;font-size:12.5px;padding:0}
+.link{border:0;background:none;color:var(--acc-t);cursor:pointer;font-size:12.5px;padding:0}
 .grid{display:grid;gap:16px}
 .kpis{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
 .row2{grid-template-columns:minmax(0,2fr) minmax(0,1fr);align-items:start}
@@ -85,7 +85,7 @@ a.btn{text-decoration:none;color:inherit}
 .ksp{margin-top:10px;height:28px}
 .dot{display:inline-block;width:9px;height:9px;border-radius:3px;flex:none}
 .delta,.badge{font-size:11.5px;padding:2px 8px;border-radius:999px;font-weight:650;white-space:nowrap;display:inline-flex;align-items:center;gap:4px}
-.good{color:#10b981;background:rgba(52,211,153,.13)}.bad{color:#f43f5e;background:rgba(251,113,133,.13)}.neu{color:var(--muted);background:var(--card2)}
+.good{color:var(--inc);background:rgba(52,211,153,.13)}.bad{color:var(--exp);background:rgba(251,113,133,.13)}.neu{color:var(--muted);background:var(--card2)}
 [data-theme=dark] .good{color:var(--inc)}[data-theme=dark] .bad{color:var(--exp)}
 .cv{width:100%;min-height:200px}
 svg.chart{display:block;overflow:visible}
@@ -154,7 +154,7 @@ tbody tr:last-child td{border-bottom:0}
 #qa-amt{width:140px;font-variant-numeric:tabular-nums;text-align:right}
 .qa-meta{display:flex;gap:8px;margin-top:10px;min-height:24px;flex-wrap:wrap;align-items:center}
 .pill{font-size:12px;border-radius:999px;padding:2px 9px;border:1px solid var(--line);color:var(--muted);display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
-.tp-income{color:#10b981;border-color:rgba(52,211,153,.35)}.tp-expense{color:#f43f5e;border-color:rgba(251,113,133,.35)}.tp-savings{color:#8b5cf6;border-color:rgba(167,139,250,.4)}.tp-tradingGain,.tp-tradingLoss{color:#d97706;border-color:rgba(251,191,36,.4)}
+.tp-income{color:var(--inc);border-color:rgba(52,211,153,.35)}.tp-expense{color:var(--exp);border-color:rgba(251,113,133,.35)}.tp-savings{color:var(--sav);border-color:rgba(167,139,250,.4)}.tp-tradingGain,.tp-tradingLoss{color:var(--trd);border-color:rgba(251,191,36,.4)}
 [data-theme=dark] .tp-income{color:var(--inc)}[data-theme=dark] .tp-expense{color:var(--exp)}[data-theme=dark] .tp-savings{color:var(--sav)}[data-theme=dark] .tp-tradingGain,[data-theme=dark] .tp-tradingLoss{color:var(--trd)}.tp-transfer{color:var(--muted)}
 .etool{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
 .etool input{flex:1;min-width:200px}
@@ -162,8 +162,8 @@ tbody tr:last-child td{border-bottom:0}
 .et td.note{color:var(--muted);max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .et td.act{white-space:nowrap;text-align:right;width:1%}
 .et tr:hover td{background:rgba(127,127,127,.04)}
-.amt.inc{color:#10b981}[data-theme=dark] .amt.inc{color:var(--inc)}
-.amt.sav{color:#8b5cf6}[data-theme=dark] .amt.sav{color:var(--sav)}
+.amt.inc{color:var(--inc)}[data-theme=dark] .amt.inc{color:var(--inc)}
+.amt.sav{color:var(--sav)}[data-theme=dark] .amt.sav{color:var(--sav)}
 .et tfoot td{font-weight:650;border-top:1px solid var(--line);border-bottom:0}
 .ct input,.ct select{width:100%;padding:6px 9px;background-color:transparent;border-color:transparent}
 .ct input:hover,.ct select:hover{border-color:var(--line)}
@@ -254,7 +254,7 @@ body.locked .app,body.locked #sab{display:none!important}
 .imp-row{display:grid;grid-template-columns:22px 88px minmax(0,1fr) 112px 240px;gap:10px;align-items:center;padding:9px 4px;border-bottom:1px solid var(--line)}
 .imp-row.is-dup{opacity:.55}.imp-row input[type=checkbox]{width:18px;height:18px;margin:0}
 .imp-t{min-width:0}.imp-t b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.imp-t span.tx{display:block;font-size:12px;color:var(--faint);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.imp-a{text-align:right;font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap}.imp-a.pos{color:#10b981}[data-theme=dark] .imp-a.pos{color:var(--inc)}
+.imp-a{text-align:right;font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap}.imp-a.pos{color:var(--inc)}[data-theme=dark] .imp-a.pos{color:var(--inc)}
 .imp-d{font-variant-numeric:tabular-nums;white-space:nowrap}
 .imp-row select{width:100%}.imp-row select.need{border-color:rgba(251,191,36,.8);box-shadow:0 0 0 3px rgba(251,191,36,.12)}
 .bdg{display:inline-block;font-size:10.5px;border-radius:999px;padding:1px 7px;margin:3px 4px 0 0;border:1px solid var(--line);color:var(--muted)}
@@ -307,7 +307,7 @@ if(window.top!==window.self){document.documentElement.innerHTML='';return}
 // self-test mode (Settings → Self-test): only on a device where the app is already unlocked; runs on its own test data
 // in a separate storage slot, with a fixed date and no network – your own data is never touched
 const ST=(()=>{try{if(new URLSearchParams(location.search).get('selftest')!=='1')return null;const r=JSON.parse(localStorage.getItem('hausbudget.app.v1')||'null');return r&&r.sync&&r.sync.on?{dl:[],net:0}:null}catch(e){return null}})();
-const ST_VER='3393e45169';
+const ST_VER='8934d65897';
 if(ST){const D0=Date,t0=D0.now(),fixed=new D0(2026,10,15,10,0,0).getTime();window.Date=class extends D0{constructor(...a){super(...(a.length?a:[fixed+(D0.now()-t0)]))}static now(){return fixed+(D0.now()-t0)}};
  window.fetch=()=>{ST.net++;return Promise.reject(new Error('self-test: no network'))};const xo=XMLHttpRequest.prototype.open;XMLHttpRequest.prototype.open=function(){ST.net++;throw new Error('self-test: no network')}}
 /* ---------- basics ---------- */
@@ -750,6 +750,13 @@ function drawDrill(A){
  chart('drill',()=>drawTS($('#c-drill'),{id:'drill',labels:A.labels,tipLabels:A.tipLabels,height:300,dimFrom:A.done<A.n?A.done:null,bars:[{name:Tx('Amount','Betrag'),color:d.color,values:v}],lines,onClick:A.n>1?i=>zoom(A.bucketMonths[i]):null}));
  const lg=$$('.lg[data-id=drill]');if(lg[0])lg[0].querySelector('i').style.background=d.color;if(lg[2])lg[2].style.display=tl?'':'none';
 }
+// heat cell: background shade plus the text colour that reads best on it; a shade where neither dark nor light text is
+// readable enough is moved a little brighter (or, if that never works, darker) – higher values never look weaker than lower ones
+function heatCell(col,a){const h=String(col).replace('#',''),f=[0,2,4].map(i=>parseInt(h.slice(i,i+2),16)),base=(S.ui.theme||'dark')!=='light'?[19,26,41]:[255,255,255];
+ const lum=x=>{const g=v=>{v/=255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4)};return 0.2126*g(x[0])+0.7152*g(x[1])+0.0722*g(x[2])},LD=lum([15,23,42]),LL=lum([241,245,249]);
+ const at=x=>{const L=lum(f.map((c,i)=>c*x+base[i]*(1-x)));return{d:(L+0.05)/(LD+0.05),l:(LL+0.05)/(L+0.05)}},good=r=>Math.max(r.d,r.l)>=4.6;
+ let x=a,r=at(x);if(!good(r)){let u=x,ru=r;while(u<1&&!good(ru)){u=Math.min(1,u+0.02);ru=at(u)}if(good(ru)){x=u;r=ru}else{let d=a,rd=r;while(d>0.04&&!good(rd)){d-=0.02;rd=at(d)}x=d;r=rd}}
+ return `background:${rgba(col,Math.round(x*100)/100)};color:${r.d>=r.l?'#0f172a':'#f1f5f9'}`}
 function renderHeat(A){
  const rows=[];groupsList().forEach(g=>{const G=A.group[g];if(!G||G.kind==='income'||G.kind==='trading')return;const cs=S.categories.filter(c=>c.group===g&&A.cat[c.id]&&sum(A.cat[c.id]));if(!cs.length)return;rows.push({hdr:g});cs.forEach(c=>rows.push({c,v:A.cat[c.id]}))});
  if(!rows.length){$('#heat').innerHTML='<div class="empty">'+Tx('No expenses in this period','Keine Ausgaben in diesem Zeitraum')+'</div>';return}
@@ -757,7 +764,7 @@ function renderHeat(A){
  let h=`<table class="heat"><thead><tr><th></th>${A.labels.map(l=>`<th>${esc(l)}</th>`).join('')}<th class="r">${Tx('Total','Summe')}</th></tr></thead><tbody>`;
  rows.forEach(r=>{if(r.hdr){h+=`<tr class="hh"><td colspan="${A.n+2}"><i class="dot" style="background:${gColor(r.hdr)}"></i>${esc(r.hdr)}</td></tr>`;return}
   const mx=HEAT==='row'?Math.max(1,...r.v):gmax,col=gColor(r.c.group);
-  h+=`<tr><td class="hn">${esc(r.c.name)}</td>${r.v.map((v,i)=>`<td class="hc" style="background:${v>0?rgba(col,.1+.75*Math.min(1,v/mx)):'transparent'}" title="${esc(r.c.name)} · ${A.tipLabels[i]}: ${money(v)}">${v?short(v):'<span style="color:var(--faint)">·</span>'}</td>`).join('')}<td class="r num tot">${money(sum(r.v))}</td></tr>`});
+  h+=`<tr><td class="hn">${esc(r.c.name)}</td>${r.v.map((v,i)=>`<td class="hc" style="${v>0?heatCell(col,.1+.75*Math.min(1,v/mx)):'background:transparent'}" title="${esc(r.c.name)} · ${A.tipLabels[i]}: ${money(v)}">${v?short(v):'<span style="color:var(--faint)">·</span>'}</td>`).join('')}<td class="r num tot">${money(sum(r.v))}</td></tr>`});
  $('#heat').innerHTML=h+'</tbody></table>';
 }
 function drawYoY(ys){
@@ -853,7 +860,7 @@ function vData(){const real=S.entries.filter(e=>!e.demo),demo=S.entries.length-r
  <div class="card"><h3>${Tx('📊 Spreadsheet export','📊 Tabellen-Export')}</h3><p>${Tx('All entries as a CSV file (semicolon-separated, German number format) — opens directly in Numbers or Excel.','Alle Einträge als CSV-Datei (Semikolon-getrennt, deutsches Zahlenformat) – öffnet direkt in Numbers oder Excel.')}</p><button class="btn" data-act="csv">${Tx('Export CSV','CSV exportieren')}</button></div>
  <div class="card"><h3>${Tx('✨ Demo data','✨ Demodaten')}</h3><p>${Tx('24 months of realistic sample data to try every chart and filter. Demo entries are marked and can be removed in one click without touching your own entries.','24 Monate realistische Beispieldaten, um jedes Diagramm und jeden Filter auszuprobieren. Demo-Einträge sind markiert und lassen sich mit einem Klick entfernen – Ihre eigenen Einträge bleiben unberührt.')}</p><div class="brow">${demo?`<button class="btn danger" data-act="undemo">${Tx(`Remove ${demo} demo entries`,`${demo} Demo-Einträge entfernen`)}</button>`:`<button class="btn" data-act="demo">${Tx('Load demo data','Demodaten laden')}</button>`}</div></div>
  <div class="card"><h3>${Tx('🎨 Appearance','🎨 Darstellung')}</h3><p>${Tx('Choose a theme.','Wählen Sie ein Farbschema.')}</p><div class="seg"><button data-act="settheme" data-t="dark" class="${S.ui.theme!=='light'?'on':''}">${Tx('Dark','Dunkel')}</button><button data-act="settheme" data-t="light" class="${S.ui.theme==='light'?'on':''}">${Tx('Light','Hell')}</button></div><p style="margin-top:14px">${Tx('Language','Sprache')}</p>${langSeg()}</div>
- ${ST?'':`<div class="card"><h3>${Tx('🧪 Self-test','🧪 Selbsttest')}</h3><p>${Tx('Checks every calculation, chart and the main functions on built-in test data – takes a few seconds. Your own data is not touched.','Prüft alle Berechnungen, Diagramme und die wichtigsten Funktionen mit eingebauten Testdaten – dauert nur wenige Sekunden. Ihre eigenen Daten werden nicht verändert.')}</p><button class="btn" data-act="selftest">${Tx('Run self-test','Selbsttest starten')}</button></div>`}
+ ${ST?'':`<div class="card"><h3>${Tx('🧪 Self-test','🧪 Selbsttest')}</h3><p>${Tx('Checks every calculation, chart and the main functions on built-in test data, in German and English and in dark and light mode, including whether all texts are easy to read – takes about 20 seconds. Your own data is not touched.','Prüft alle Berechnungen, Diagramme und die wichtigsten Funktionen mit eingebauten Testdaten – auf Deutsch und Englisch, im dunklen und hellen Modus, inklusive Lesbarkeit aller Texte. Dauert etwa 20 Sekunden. Ihre eigenen Daten werden nicht verändert.')}</p><button class="btn" data-act="selftest">${Tx('Run self-test','Selbsttest starten')}</button></div>`}
  <div class="card" style="border-color:rgba(251,113,133,.35)"><h3>${Tx('⚠️ Danger zone','⚠️ Gefahrenbereich')}</h3><p>${Tx('These actions can’t be undone. Export a backup first.','Diese Aktionen lassen sich nicht rückgängig machen. Exportieren Sie vorher eine Sicherung.')}</p><div class="brow"><button class="btn danger" data-act="wipe">${Tx('Delete all entries','Alle Einträge löschen')}</button><button class="btn danger" data-act="reset">${S.sync.on?Tx('Reset this device','Dieses Gerät zurücksetzen'):Tx('Reset everything','Alles zurücksetzen')}</button></div></div>
  </div>`}
 function exportJSON(){S.meta.lastBackup=Date.now();save();download(`hausbudget-backup-${todayStr()}.json`,JSON.stringify({app:'hausbudget',v:2,exported:new Date().toISOString(),categories:S.categories.filter(c=>!c.demo),entries:S.entries.filter(e=>!e.demo),rules:S.rules,accounts:S.accounts,assets:S.assets,loans:S.loans},null,1),'application/json');toast(Tx('Backup exported','Sicherung exportiert'),'ok');render()}
@@ -994,7 +1001,7 @@ function renderLock(){const L=$('#lock'),locked=!S.sync.on&&!ST;document.body.cl
  else inner=`<p>${Tx('This is a private app. Sign in with an authorized Google account to open it.','Dies ist eine private App. Melden Sie sich mit einem freigegebenen Google-Konto an, um sie zu öffnen.')}</p><button class="btn pri big" data-act="gdconnect">${Tx('Sign in with Google','Mit Google anmelden')}</button><p class="hint" style="margin:20px 0 0">${Tx('Your data stays on your devices and in your own Google Drive.','Ihre Daten bleiben auf Ihren Geräten und in Ihrem eigenen Google Drive.')}</p>`;
  L.innerHTML=`<div class="card lock-card"><div class="logo">${ic('home')}</div><h2>${esc(APP_NAME)}</h2>${inner}<div style="margin-top:22px">${langSeg()}</div></div>`;return true}
 const langSeg=()=>`<div class="seg">${[['de','Deutsch'],['en','English']].map(([k,l])=>`<button data-act="setlang" data-l="${k}" class="${LNG()===k?'on':''}" lang="${k}">${l}</button>`).join('')}</div>`;
-function gdStatusHTML(){const st={ok:'<span style="color:var(--inc)">'+Tx('Up to date','Aktuell')+'</span>',syncing:Tx('Syncing…','Synchronisiere…'),signing:Tx('Signing in…','Anmeldung…'),auth:'<span style="color:var(--acc)">'+Tx('Tap “Sync now” to continue','Tippen Sie auf „Jetzt synchronisieren“, um fortzufahren')+'</span>',offline:Tx('Offline – changes are saved on this device','Offline – Änderungen werden auf diesem Gerät gespeichert'),error:'<span style="color:var(--exp)">'+esc(SY.err||Tx('Problem','Problem'))+'</span>',off:Tx('Off','Aus')}[SY.state]||'';
+function gdStatusHTML(){const st={ok:'<span style="color:var(--inc)">'+Tx('Up to date','Aktuell')+'</span>',syncing:Tx('Syncing…','Synchronisiere…'),signing:Tx('Signing in…','Anmeldung…'),auth:'<span style="color:var(--acc-t)">'+Tx('Tap “Sync now” to continue','Tippen Sie auf „Jetzt synchronisieren“, um fortzufahren')+'</span>',offline:Tx('Offline – changes are saved on this device','Offline – Änderungen werden auf diesem Gerät gespeichert'),error:'<span style="color:var(--exp)">'+esc(SY.err||Tx('Problem','Problem'))+'</span>',off:Tx('Off','Aus')}[SY.state]||'';
  return `<div class="kv"><span>${Tx('Google account','Google-Konto')}</span><b>${esc(S.sync.email||'–')}</b></div><div class="kv"><span>${Tx('File in your Drive','Datei in Ihrem Drive')}</span><b>${DFILE}</b></div><div class="kv"><span>${Tx('Status','Status')}</span><b>${st}</b></div><div class="kv"><span>${Tx('Last sync','Letzte Synchronisierung')}</span><b>${S.sync.last?new Date(S.sync.last).toLocaleString('de-DE'):'–'}</b></div>`}
 function gdCard(){const h='<h3>'+Tx('☁️ Google Drive sync','☁️ Google-Drive-Synchronisierung')+'</h3>';
  if(location.protocol==='file:')return `<div class="card gd">${h}<p>${Tx('Google Drive sync works when the app is opened from its web address (GitHub Pages), not from a file on this computer.','Die Google-Drive-Synchronisierung funktioniert, wenn die App über ihre Webadresse (GitHub Pages) geöffnet wird, nicht als Datei auf diesem Computer.')}</p></div>`;
@@ -1312,7 +1319,7 @@ const endOfMonth=k=>`${k}-${p2(daysIn(k))}`;
 function parseMonthIn(v){v=String(v||'').trim();let m=v.match(/^(\d{4})-(\d{1,2})$/);if(m&&+m[2]>=1&&+m[2]<=12)return `${m[1]}-${p2(+m[2])}`;m=v.match(/^(\d{1,2})[./-](\d{4})$/);if(m&&+m[1]>=1&&+m[1]<=12)return `${m[2]}-${p2(+m[1])}`;return ''}
 const parsePct=v=>{const t=String(v==null?'':v).replace(/[%\s]/g,'').replace(',','.');if(!/^-?\d+(\.\d+)?$/.test(t))return NaN;return Math.round(+t*1000)/1000};
 const mLong=k=>k?mLabel(k,true):'–';
-const pct=v=>new Intl.NumberFormat(LNG()==='de'?'de-DE':'en-GB',{maximumFractionDigits:3}).format(v)+' %';
+const pct=v=>new Intl.NumberFormat('de-DE',{maximumFractionDigits:3}).format(v)+' %'; // same number format as all amounts, in both languages
 function acctMovs(){const CM=catMap(),by={};S.entries.forEach(e=>{if(!e.acct||e.demo)return;(by[e.acct]||(by[e.acct]=[])).push([e.date,mov(e,CM)])});return by}
 // balance on a date = the balance you entered for one date ± every booked movement in between
 function acctStart(a,MV){let d=a.bal?a.bal.d:'9999';for(const [x] of ((MV||acctMovs())[a.id]||[]))if(x<d)d=x;return d==='9999'?null:d}
@@ -1524,7 +1531,7 @@ render();
 if(!ST)initSync();
 window.__app={get S(){return S},render,loadDemo,syncNow,mergeDocs,get SY(){return SY},loanSchedule};
 if(ST){window.__hbst={ST,get S(){return S},get F(){return F},render,
-  load(doc){doc=JSON.parse(JSON.stringify(doc));S=Object.assign(migrate(doc),sanitizeDoc(doc));S.sync=SYNC0();S.ui={theme:'dark',view:'dashboard',filter:null};S.meta.pristine=false;S.meta.lastBackup=Date.now();
+  load(doc){doc=JSON.parse(JSON.stringify(doc));const th=S&&S.ui&&S.ui.theme;S=Object.assign(migrate(doc),sanitizeDoc(doc));S.sync=SYNC0();S.ui={theme:th==='light'?'light':'dark',view:'dashboard',filter:null};S.meta.pristine=false;S.meta.lastBackup=Date.now();
    F={preset:'12m',from:null,to:null,years:[],gran:'month',groups:[],persons:[]};HIDDEN={};EXPANDED=new Set();DRILL=null;YOY='expense';HEAT='row';SEARCH='';QA={date:todayStr(),cat:'',acct:''};rebuildHash();applyPreset('12m');render()},
   setF(o){Object.assign(F,o);persistUI();render()},setDrill(k){DRILL=k;render()},
   fn:{parseAmt,parseBankAmt,parseDate,periodHint,fit,trend,mdiff,sanitizeDoc,money,money2,nf1:v=>nf1.format(v),loanSchedule,handleCsv,catMap,planFiles}};

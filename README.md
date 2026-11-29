@@ -15,7 +15,7 @@ A private household-finance app that runs in the browser (Mac, iPhone, any devic
 
 ## Self-test
 
-*Settings → Self-test → Run self-test* checks the app on built-in test data in a few seconds: every total, average, trend and comparison, the charts (bar heights, lines, tooltips and axis labels are read back and compared with the numbers), net worth, account balances, the full loan repayment plan to the cent, bank import, backup/restore, CSV export, language switch and basic security. The expected values were calculated independently beforehand (exact decimal maths), not by the app itself.
+*Settings → Self-test → Run self-test* checks the app on built-in test data in about 20 seconds, four times over: German and English, each in dark and light mode. It checks every total, average, trend and comparison, the charts (bar heights, lines, tooltips and axis labels are read back and compared with the numbers), net worth, account balances, the full loan repayment plan to the cent, bank import, backup/restore, CSV export, loan-plan import, language switch and basic security, plus whether every text on every page is easy to read (contrast) and whether any text is left in the wrong language. The expected values were calculated independently beforehand (exact decimal maths), not by the app itself.
 
 - It runs only on a device where the app is already unlocked, uses its own storage slot and a fixed date (15.11.2026), sends nothing to the internet and does not touch your own data.
 - The test file is `selftest.js`. Upload it together with `index.html`.
