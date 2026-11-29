@@ -113,6 +113,7 @@ function indepSchedule(l){const B=BigInt,fr=l.followRate!=null?l.followRate:l.ra
  const sp={};(l.specials||[]).forEach(x=>{sp[x.d]=(sp[x.d]||0n)+B(c2(x.a))});
  const rows=[];let bal=B(c2(l.principal)),k=l.start,dev=null,stuck=false;const P=l.plan&&l.plan.rows&&l.plan.rows.length?l.plan.rows:null;
  if(P){const p0=P[0][0];let d='9999-99';(l.specials||[]).forEach(x=>{if(x.d>=p0&&x.d<d)d=x.d});
+  while(rows.length<720&&k<p0&&bal>0n){const r=(l.fixedUntil&&k>l.fixedUntil)?fr:l.rate,int=intC(bal,r);let pr=pay-int;if(pr<0n)pr=0n;if(pr>bal)pr=bal;bal-=pr;let s=sp[k]||0n;if(s>bal)s=bal;bal-=s;rows.push({m:k,d:'',int,pr,sp:s,bal,pre:true});k=addMo(k,1)}
   for(const r of P){if(r[0]>=d){dev=r[0];break}rows.push({m:r[0],d:r[6]||'',int:B(c2(r[1])),pr:B(c2(r[2])),sp:B(c2(r[3])),bal:B(c2(r[5])),bank:true});bal=B(c2(r[5]));k=addMo(r[0],1)}}
  while(rows.length<720&&bal>0n){const r=(l.fixedUntil&&k>l.fixedUntil)?fr:l.rate,int=intC(bal,r);if(pay<=int&&!sp[k]){stuck=true;break}
   let pr=pay-int;if(pr<0n)pr=0n;if(pr>bal)pr=bal;bal-=pr;let s=sp[k]||0n;if(s>bal)s=bal;bal-=s;rows.push({m:k,d:'',int,pr,sp:s,bal});k=addMo(k,1)}
@@ -145,6 +146,9 @@ async function ownLoans(){
   ok(app.stuck===ind.stuck&&app.dev===ind.dev,`${nm}: Laufzeitende ${mo(app.end)}${app.stuck?' (Rate deckt die Zinsen nicht)':''}`,`App ${app.stuck}/${app.dev} – nachgerechnet ${ind.stuck}/${ind.dev}`);
   if(app.stuck)info(`${nm}: Die Monatsrate deckt die Zinsen nicht – so würde der Kredit nie getilgt.`,'Bitte Rate und Sollzins prüfen.',true);
   if(l.plan){const P=l.plan.rows,used=app.rows.filter(r=>r.bank);
+   const pre=app.rows.filter(r=>r.pre),p0=P[0][0],sb=H.fn.planStartBal(l);
+   if(pre.length){const e=pre[pre.length-1].bal,d=Math.round((e-sb)*100)/100;info(`${nm}: Zeit vor dem Bankplan ${mo(l.start)} – ${mo(pre[pre.length-1].m)} selbst gerechnet (${pre.length} Raten ab ${eu(l.principal)})`+(d?` – Restschuld vor ${mo(p0)} ${eu(e)}, laut Bank ${eu(sb)} (Unterschied ${eu(Math.abs(d))})`:` – ergibt vor ${mo(p0)} genau den Startbetrag der Bank (${eu(sb)})`),d?`Ab ${mo(p0)} gelten die Zahlen der Bank.`:'',!!d)}
+   else{const g=H.fn.loanHistGuess(l);if(g&&!l.histNo)info(`${nm}: lief offenbar schon vor dem Bankplan – ab ${mo(g.start)} mit ${eu(g.amount)} ergibt sich genau der Startbetrag der Bank (${eu(sb)})`,`Diese ${g.n} Monate fehlen im Vermögensverlauf. Vermögen → Kredite → „Ergänzen“.`,true)}
    ok(used.every((r,i)=>r.m===P[i][0]&&c2(r.int)===c2(P[i][1])&&c2(r.pr)===c2(P[i][2])&&c2(r.sp)===c2(P[i][3])&&c2(r.bal)===c2(P[i][5])),`${nm}: ${used.length} von ${P.length} Raten unverändert aus dem Bankplan übernommen${app.dev?` (ab ${mo(app.dev)} rechnet die App selbst wegen Ihrer Sondertilgung)`:''}`);
    // the bank's own figures: consistent, and computed with the same formula?
    let inc=[];for(let i=1;i<P.length;i++){if(c2(P[i-1][5])-c2(P[i][2])-c2(P[i][3])!==c2(P[i][5]))inc.push(mo(P[i][0]))}
@@ -178,7 +182,7 @@ function bestCombo(a,P){const pa=payOf(a);let best=null;const n=Math.min(P.lengt
 
 function specialsOf(l){const o={};(l.specials||[]).forEach(x=>{o[x.d]=(o[x.d]||0)+x.a});if(l.plan)l.plan.rows.forEach(r=>{if(r[3]>0)o[r[0]]=(o[r[0]]||0)+r[3]});return o}
 function comparePair(a,b,SA,SB,today){
- const p0=b.plan.rows[0][0],cs=a.start>p0?a.start:p0,pa=SA.pay,pb=SB.pay,why=[];
+ const p0=b.start,cs=a.start>p0?a.start:p0,pa=SA.pay,pb=SB.pay,why=[];
  if(Math.abs(a.rate-b.rate)<=0.051)why.push('Sollzins');if(Math.abs(pa-pb)<=Math.max(30,pb*0.05))why.push('Monatsrate');
  if([b.principal,b.orig].some(x=>x&&Math.abs(a.principal-x)<=x*0.02))why.push('Betrag');if((String(a.name).match(/\d+/g)||[]).some(x=>(String(b.name).match(/\d+/g)||[]).includes(x)))why.push('Nummer im Namen');
  info(`„${a.name}“ (eingegeben) ↔ „${b.name}“ (Bankplan) – gehören zusammen`,`Erkannt an: ${why.join(', ')}. Verglichen wird ab ${mo(cs)}.`);
