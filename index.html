@@ -2,7 +2,7 @@
 <html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-R/Xhy6b56pOcEOzfN/UQVSW42HGvXE7F1gJF+pzsKBk=' https://accounts.google.com/gsi/client https://apis.google.com https://www.gstatic.com; connect-src 'self' https://www.googleapis.com https://accounts.google.com/gsi/ https://content.googleapis.com https://apis.google.com; frame-src https://accounts.google.com/gsi/ https://docs.google.com https://drive.google.com https://content.googleapis.com; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style https://www.gstatic.com https://fonts.googleapis.com; img-src 'self' data: https://*.googleusercontent.com https://ssl.gstatic.com https://www.gstatic.com; font-src 'self' https://fonts.gstatic.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Dqsf40emDRVBCxwhyqp3pNa5TqZIxwCdSzZrrY4+NhQ=' https://accounts.google.com/gsi/client https://apis.google.com https://www.gstatic.com; connect-src 'self' https://www.googleapis.com https://accounts.google.com/gsi/ https://content.googleapis.com https://apis.google.com; frame-src https://accounts.google.com/gsi/ https://docs.google.com https://drive.google.com https://content.googleapis.com; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style https://www.gstatic.com https://fonts.googleapis.com; img-src 'self' data: https://*.googleusercontent.com https://ssl.gstatic.com https://www.gstatic.com; font-src 'self' https://fonts.gstatic.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a0e16">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -307,7 +307,7 @@ if(window.top!==window.self){document.documentElement.innerHTML='';return}
 // self-test mode (Settings → Self-test): only on a device where the app is already unlocked; runs on its own test data
 // in a separate storage slot, with a fixed date and no network – your own data is never touched
 const ST=(()=>{try{if(new URLSearchParams(location.search).get('selftest')!=='1')return null;const r=JSON.parse(localStorage.getItem('hausbudget.app.v1')||'null');return r&&r.sync&&r.sync.on?{dl:[],net:0}:null}catch(e){return null}})();
-const ST_VER='aac9ecba92';
+const ST_VER='def60a2fed';
 if(ST){const D0=Date,t0=D0.now(),fixed=new D0(2026,10,15,10,0,0).getTime();window.Date=class extends D0{constructor(...a){super(...(a.length?a:[fixed+(D0.now()-t0)]))}static now(){return fixed+(D0.now()-t0)}};
  window.fetch=()=>{ST.net++;return Promise.reject(new Error('self-test: no network'))};const xo=XMLHttpRequest.prototype.open;XMLHttpRequest.prototype.open=function(){ST.net++;throw new Error('self-test: no network')}}
 /* ---------- basics ---------- */
@@ -468,37 +468,57 @@ function prevMonths(ms){if(F.preset==='years')return ms.map(m=>addM(m,-12));cons
 function zoom(ms){F.preset='custom';F.years=[];F.from=ms[0];F.to=ms[ms.length-1];if(ms.length<=3&&F.gran!=='month')F.gran='month';persistUI();render()}
 
 /* ---------- aggregation ---------- */
-function aggregate(months,gran=F.gran){
- const CM=catMap(),mset=new Set(months);
+// months before the current one are complete; the current month (and any future month in the period) is not – averages,
+// trends, lowest values and comparisons use only complete months, so a half-finished month can't distort them.
+// cut: {m,d} – leave out what was booked after day d of month m (used to compare "up to the same day" with the period before)
+function aggregate(months,gran=F.gran,cut=null){
+ const CM=catMap(),mset=new Set(months),cur=curM();
  const buckets=[...new Set(months.map(m=>bucketOf(m,gran)))],idx=new Map(buckets.map((b,i)=>[b,i])),n=buckets.length,z=()=>new Array(n).fill(0);
  const bucketMonths=buckets.map(()=>[]);months.forEach(m=>bucketMonths[idx.get(bucketOf(m,gran))].push(m));
  const A={buckets,n,gran,months:months.length,bucketMonths,labels:buckets.map(b=>bLabel(b,gran)),tipLabels:buckets.map(b=>bLabel(b,gran,true)+(months.includes(curM())&&bucketOf(curM(),gran)===b?' · '+Tx('in progress','läuft noch'):'')),
   type:{income:z(),expense:z(),savings:z(),tradingGain:z(),tradingLoss:z()},group:{},cat:{},person:{}};
+ A.pastMonths=months.filter(m=>m<cur).length;A.partial=A.pastMonths<months.length;
+ let d=0;while(d<n&&bucketMonths[d].every(m=>m<cur))d++;A.done=d; // buckets that are complete
+ A.live=bucketMonths.filter(ms=>ms[0]<=cur).length;                  // buckets that are not entirely in the future
+ const P=A.past={type:{income:0,expense:0,savings:0,tradingGain:0,tradingLoss:0},group:{},cat:{},person:{}};
  for(const e of S.entries){
-  const m=em(e);if(!mset.has(m))continue;
+  const m=em(e);if(!mset.has(m))continue;if(cut&&(m>cut.m||(m===cut.m&&e.date>cut.d)))continue;
   const c=CM.get(e.catId);if(!c||!A.type[c.type]||!passes(c))continue;
-  const i=idx.get(bucketOf(m,gran)),v=+e.amount||0;
+  const i=idx.get(bucketOf(m,gran)),v=+e.amount||0,gv=c.type==='tradingLoss'?-v:v;
   A.type[c.type][i]+=v;
   const g=A.group[c.group]||(A.group[c.group]={kind:kind(c.type),values:z()});
-  g.values[i]+=c.type==='tradingLoss'?-v:v;
+  g.values[i]+=gv;
   (A.cat[c.id]||(A.cat[c.id]=z()))[i]+=v;
   if(c.type==='expense')(A.person[c.person]||(A.person[c.person]=z()))[i]+=v;
+  if(m<cur){P.type[c.type]+=v;P.group[c.group]=(P.group[c.group]||0)+gv;P.cat[c.id]=(P.cat[c.id]||0)+v;if(c.type==='expense')P.person[c.person]=(P.person[c.person]||0)+v}
  }
+ P.trading=P.type.tradingGain-P.type.tradingLoss;P.cash=P.type.income+P.trading-P.type.expense-P.type.savings;
  A.trading=A.type.tradingGain.map((v,i)=>v-A.type.tradingLoss[i]);
  A.cash=A.type.income.map((v,i)=>v+A.trading[i]-A.type.expense[i]-A.type.savings[i]);
  A.tot={income:sum(A.type.income),expense:sum(A.type.expense),savings:sum(A.type.savings),trading:sum(A.trading),cash:sum(A.cash)};
  A.tot.rate=A.tot.income>0?A.tot.savings/A.tot.income*100:null;
  return A;
 }
+// average per month over the complete months of the period (falls back to all months if none is complete yet)
+const avgM=(A,tot,past)=>A.partial&&A.pastMonths?(past||0)/A.pastMonths:tot/A.months;
+const avgNote=A=>A.partial&&A.pastMonths?Tx('without the current month','ohne laufenden Monat'):'';
+// the period before, compared up to the same day when the current period isn't over yet
+function prevAgg(months){const pm=prevMonths(months),cur=curM();if(!months.some(m=>m>=cur))return{P:aggregate(pm),cut:null};
+ const cm=addM(cur,F.preset==='years'?-12:-months.length),cut={m:cm,d:`${cm}-${p2(Math.min(+todayStr().slice(8,10),daysIn(cm)))}`};return{P:aggregate(pm,F.gran,cut),cut}}
+const cutNote=cut=>cut?Tx(`compared up to the same day (${fmtDate(cut.d)}), because the current month isn’t over yet`,`verglichen bis zum gleichen Tag (${fmtDate(cut.d)}), weil der laufende Monat noch nicht vorbei ist`):'';
 // robust straight line (Theil–Sen): the median of the slopes between all pairs of points, so one unusual month
 // (a bonus, a gold sale, a yearly insurance bill) cannot flip the trend on its own
 const median=a=>{if(!a.length)return 0;const b=a.slice().sort((x,y)=>x-y),m=b.length>>1;return b.length%2?b[m]:(b[m-1]+b[m])/2};
-function fit(vals){const n=vals.length,my=n?sum(vals)/n:0,sl=[];for(let i=0;i<n;i++)for(let j=i+1;j<n;j++)sl.push((vals[j]-vals[i])/(j-i));const slope=median(sl),b0=median(vals.map((v,i)=>v-slope*i));return{slope,mean:my,at:i=>b0+slope*i}}
+function fit(vals){const n=vals.length,my=n?sum(vals)/n:0,sl=[];for(let i=0;i<n;i++)for(let j=i+1;j<n;j++)sl.push((vals[j]-vals[i])/(j-i));const slope=median(sl),b0=my-slope*(n-1)/2;return{slope,mean:my,at:i=>b0+slope*i}} // the line goes through the average, tilted by the robust slope
 // the month we are in is not finished yet: leave it out of trends
-const runIdx=A=>{if(!A||!A.bucketMonths)return -1;const i=A.bucketMonths.findIndex(ms=>ms.includes(curM()));return i===A.n-1?i:-1};
-function trendA(vals,A){const r=runIdx(A),v=r>=0&&vals.length>3?vals.slice(0,-1):vals,t=trend(v);if(t&&v!==vals)t.partial=true;return t}
-function trend(vals){if(vals.length<3||vals.filter(v=>v).length<2)return null;const f=fit(vals);if(Math.abs(f.mean)<1e-9)return null;const pct=f.slope/Math.abs(f.mean)*100;return{pct,dir:pct>2?'up':pct<-2?'down':'flat'}}
+const doneVals=(vals,A)=>A&&A.done<vals.length?vals.slice(0,A.done):vals;
+function trendA(vals,A){const v=doneVals(vals,A),t=trend(v);if(t&&v.length<vals.length)t.partial=true;return t}
+// irregular amounts (a refund now and then, holidays, trading) have no meaningful trend: say so instead of drawing a line
+function trend(vals){if(vals.length<3)return null;const nz=vals.filter(v=>Math.abs(v)>0.004).length;if(!nz)return null;
+ if(nz<2||nz*2<vals.length)return{irr:true,dir:'irr',nz,n:vals.length};
+ const f=fit(vals),ma=sum(vals.map(Math.abs))/vals.length;if(ma<1e-9)return null;const pct=f.slope/ma*100;return{pct,dir:pct>2?'up':pct<-2?'down':'flat',fit:f}}
 function trendBadge(t,goodUp,g=F.gran){if(!t)return'<span class="badge neu">'+Tx('not enough data','zu wenig Daten')+'</span>';
+ if(t.irr)return `<span class="badge neu" title="${Tx(`amounts in only ${t.nz} of ${t.n} ${GNAME[g]}s – too irregular for a trend`,`Beträge nur in ${t.nz} von ${t.n} ${({month:'Monaten',quarter:'Quartalen',year:'Jahren'})[g]} – zu unregelmäßig für einen Trend`)}">${Tx('Irregular','Unregelmäßig')}${t.partial?'*':''}</span>`;
  const lbl={up:Tx('Rising','Steigend'),down:Tx('Falling','Fallend'),flat:Tx('Stable','Stabil')}[t.dir],ar={up:'↗',down:'↘',flat:'→'}[t.dir];
  const cls=t.dir==='flat'?'neu':((t.dir==='up')===goodUp?'good':'bad');
  return `<span class="badge ${cls}"${t.partial?` title="${Tx('without the current month, which is not finished yet','ohne den laufenden Monat, der noch nicht abgeschlossen ist')}"`:''}>${ar} ${lbl} ${t.pct>0?'+':''}${nf1.format(t.pct)}%/${GSHORT[g]}${t.partial?'*':''}</span>`}
@@ -530,8 +550,8 @@ function drawTS(el,o){
  labels.forEach((l,i)=>{if(i%step===0)s+=`<text x="${X(i)}" y="${H-7}" text-anchor="middle">${esc(l)}</text>`});
  s+=`<rect class="hl" x="${pl}" y="${pt}" width="${bw}" height="${ih}" rx="8" style="opacity:0"/>`;
  if(bars.length){
-  if(o.stacked){const w=Math.min(bw*.62,46);for(let i=0;i<n;i++){let p=0,q=0;bars.forEach(b=>{const v=b.values[i]||0;if(!v)return;let a,c;if(v>0){a=p;c=p+v;p=c}else{a=q;c=q+v;q=c}const yt=Y(Math.max(a,c)),yb=Y(Math.min(a,c));s+=`<rect class="bar" x="${X(i)-w/2}" y="${yt}" width="${w}" height="${Math.max(0,yb-yt-1)}" rx="3" fill="${b.color}"/>`})}}
-  else{const k=bars.length,gw=Math.min(bw*.74,k*24),w=gw/k;for(let i=0;i<n;i++)bars.forEach((b,j)=>{const v=b.values[i]||0;if(!v)return;const yt=Y(Math.max(0,v)),yb=Y(Math.min(0,v));s+=`<rect class="bar" x="${X(i)-gw/2+j*w+1}" y="${yt}" width="${Math.max(1,w-2)}" height="${Math.max(0,yb-yt)}" rx="${Math.min(4,w/3)}" fill="${b.color}"${b.opacity?` fill-opacity="${b.opacity}"`:''}/>`})}
+  if(o.stacked){const w=Math.min(bw*.62,46);for(let i=0;i<n;i++){let p=0,q=0;bars.forEach(b=>{const v=b.values[i]||0;if(!v)return;let a,c;if(v>0){a=p;c=p+v;p=c}else{a=q;c=q+v;q=c}const yt=Y(Math.max(a,c)),yb=Y(Math.min(a,c));s+=`<rect class="bar" x="${X(i)-w/2}" y="${yt}" width="${w}" height="${Math.max(0,yb-yt-1)}" rx="3" fill="${b.color}"${o.dimFrom!=null&&i>=o.dimFrom?' fill-opacity=".45"':''}/>`})}}
+  else{const k=bars.length,gw=Math.min(bw*.74,k*24),w=gw/k;for(let i=0;i<n;i++)bars.forEach((b,j)=>{const v=b.values[i]||0;if(!v)return;const yt=Y(Math.max(0,v)),yb=Y(Math.min(0,v));s+=`<rect class="bar" x="${X(i)-gw/2+j*w+1}" y="${yt}" width="${Math.max(1,w-2)}" height="${Math.max(0,yb-yt)}" rx="${Math.min(4,w/3)}" fill="${b.color}"${o.dimFrom!=null&&i>=o.dimFrom?' fill-opacity=".45"':b.opacity?` fill-opacity="${b.opacity}"`:''}/>`})}
  }
  const base=Y(Math.max(y0,Math.min(0,y1)));
  lines.forEach((l,k)=>{const segs=[];let cur=[];l.values.forEach((v,i)=>{if(v==null||!isFinite(v)){if(cur.length)segs.push(cur);cur=[]}else cur.push([X(i),Y(v)])});if(cur.length)segs.push(cur);
@@ -564,7 +584,10 @@ function drawDonut(el,o){
  el.innerHTML=s+`</svg><div class="dc"><div class="dcv">${money(tot)}</div><div class="dcl">${esc(o.label||'')}</div></div></div>`;
  el.querySelectorAll('.seg-c').forEach(ci=>{const it=items[+ci.dataset.k];const f=ev=>showTip(ev,`<div class="th">${esc(it.name)}</div><div class="tr"><i style="background:${it.color}"></i><span>${nf1.format(it.value/tot*100)}%</span><b>${money(it.value)}</b></div>`);ci.addEventListener('mousemove',f);ci.addEventListener('click',f);ci.addEventListener('mouseleave',()=>{if(LASTPT!=='touch')hideTip()})});
 }
-function spark(vals,color,w=100,h=28){if(!vals||vals.length<2)return'';const mn=Math.min(...vals),mx=Math.max(...vals),r=mx-mn||1;const pts=vals.map((v,i)=>[2+i/(vals.length-1)*(w-6),h-3-(v-mn)/r*(h-7)]);const d=pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+','+p[1].toFixed(1)).join('');const l=pts[pts.length-1];return `<svg width="${w}" height="${h}" style="display:block"><path d="${d} L${l[0]},${h} L${pts[0][0]},${h}Z" fill="${color}" fill-opacity=".13"/><path d="${d}" fill="none" stroke="${color}" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${l[0]}" cy="${l[1]}" r="2.6" fill="${color}"/></svg>`}
+function spark(vals,color,w=100,h=28,done){if(!vals||vals.length<2)return'';const mn=Math.min(...vals),mx=Math.max(...vals),r=mx-mn||1;const pts=vals.map((v,i)=>[2+i/(vals.length-1)*(w-6),h-3-(v-mn)/r*(h-7)]);
+ const k=done==null||done>=vals.length?vals.length:Math.max(1,done),ln=a=>a.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+','+p[1].toFixed(1)).join(''),d=ln(pts.slice(0,k)),l=pts[pts.length-1];
+ // a month that isn't over yet is drawn dashed with a hollow dot
+ return `<svg width="${w}" height="${h}" style="display:block"><path d="${ln(pts)} L${l[0]},${h} L${pts[0][0]},${h}Z" fill="${color}" fill-opacity=".13"/><path d="${d}" fill="none" stroke="${color}" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>${k<pts.length?`<path d="${ln(pts.slice(k-1))}" fill="none" stroke="${color}" stroke-width="1.6" stroke-dasharray="2 3" stroke-linecap="round"/><circle cx="${l[0]}" cy="${l[1]}" r="2.4" fill="var(--card)" stroke="${color}" stroke-width="1.4"/>`:`<circle cx="${l[0]}" cy="${l[1]}" r="2.6" fill="${color}"/>`}</svg>`}
 const rgba=(hex,a)=>{const n=parseInt(hex.slice(1),16);return `rgba(${n>>16&255},${n>>8&255},${n&255},${a})`};
 
 /* ---------- UI helpers ---------- */
@@ -644,49 +667,50 @@ function delta(cur,prev,goodUp,pp){if(!prev&&prev!==0||prev===null)return'<span 
  if(!prev)return'<span class="delta neu">'+Tx('new','neu')+'</span>';const p=(cur-prev)/Math.abs(prev)*100;if(Math.abs(p)<.5)return'<span class="delta neu">±0%</span>';return `<span class="delta ${(p>0)===goodUp?'good':'bad'}">${p>0?'▲':'▼'} ${nf1.format(Math.abs(p))}%</span>`}
 function vDash(){
  const V=$('#view');if(!S.entries.length){V.innerHTML=hero();return}
- const months=periodMonths(),A=aggregate(months),P=aggregate(prevMonths(months));
+ const months=periodMonths(),A=aggregate(months),{P,cut}=prevAgg(months),dim=A.done<A.n?A.done:null;
  const K=[
-  {label:Tx('Income','Einnahmen'),color:C.inc,val:money(A.tot.income),d:delta(A.tot.income,P.tot.income,true),sp:A.type.income},
-  {label:Tx('Expenses','Ausgaben'),color:C.exp,val:money(A.tot.expense),d:delta(A.tot.expense,P.tot.expense,false),sp:A.type.expense},
-  {label:Tx('Savings','Sparen'),color:C.sav,val:money(A.tot.savings),d:delta(A.tot.savings,P.tot.savings,true),sp:A.type.savings},
-  {label:Tx('Trading (net)','Trading (netto)'),color:C.trd,val:money(A.tot.trading),d:delta(A.tot.trading,P.tot.trading,true),sp:A.trading},
-  {label:Tx('Left over','Übrig'),color:C.net,val:money(A.tot.cash),d:delta(A.tot.cash,P.tot.cash,true),sp:A.cash},
-  {label:Tx('Savings rate','Sparquote'),color:'#7c8cff',val:A.tot.rate==null?'–':nf1.format(A.tot.rate)+' %',d:delta(A.tot.rate||0,P.tot.rate,true,true),sp:A.type.income.map((v,i)=>v?A.type.savings[i]/v*100:0)}];
+  {label:Tx('Income','Einnahmen'),color:C.inc,val:money(A.tot.income),d:delta(A.tot.income,P.tot.income,true),sp:A.type.income,done:A.done},
+  {label:Tx('Expenses','Ausgaben'),color:C.exp,val:money(A.tot.expense),d:delta(A.tot.expense,P.tot.expense,false),sp:A.type.expense,done:A.done},
+  {label:Tx('Savings','Sparen'),color:C.sav,val:money(A.tot.savings),d:delta(A.tot.savings,P.tot.savings,true),sp:A.type.savings,done:A.done},
+  {label:Tx('Trading (net)','Trading (netto)'),color:C.trd,val:money(A.tot.trading),d:delta(A.tot.trading,P.tot.trading,true),sp:A.trading,done:A.done},
+  {label:Tx('Left over','Übrig'),color:C.net,val:money(A.tot.cash),d:delta(A.tot.cash,P.tot.cash,true),sp:A.cash,done:A.done},
+  {label:Tx('Savings rate','Sparquote'),color:'#7c8cff',val:A.tot.rate==null?'–':nf1.format(A.tot.rate)+' %',d:delta(A.tot.rate||0,P.tot.rate,true,true),sp:A.type.income.map((v,i)=>v?A.type.savings[i]/v*100:0),done:A.done}];
  const expG=groupsList().filter(g=>A.group[g]&&A.group[g].kind==='expense');
- const gItems=expG.map(g=>({name:g,color:gColor(g),value:sum(A.group[g].values)})).sort((a,b)=>b.value-a.value);
+ const gItems=expG.map(g=>({name:g,color:gColor(g),value:sum(A.group[g].values),avg:avgM(A,sum(A.group[g].values),A.past.group[g])})).sort((a,b)=>b.value-a.value);
  const top=S.categories.filter(c=>c.type==='expense'&&A.cat[c.id]).map(c=>({c,v:sum(A.cat[c.id])})).filter(x=>x.v>0).sort((a,b)=>b.v-a.v).slice(0,8),tmx=top[0]?top[0].v:1;
  V.innerHTML=`${demoBanner()}${banner()}
- <div class="grid kpis">${K.map(k=>`<div class="card kpi" style="--c:${k.color}"><div class="lbl"><i class="dot" style="background:${k.color}"></i>${k.label}</div><div class="val">${k.val}</div><div class="kf">${k.d}<span class="vs">${Tx('vs. previous period','vs. Vorperiode')}</span></div><div class="ksp">${spark(k.sp,k.color,150,28)}</div></div>`).join('')}</div>
+ <div class="grid kpis">${K.map(k=>`<div class="card kpi" style="--c:${k.color}"><div class="lbl"><i class="dot" style="background:${k.color}"></i>${k.label}</div><div class="val">${k.val}</div><div class="kf">${k.d}<span class="vs"${cut?` title="${cutNote(cut)}"`:''}>${Tx('vs. previous period','vs. Vorperiode')}${cut?'*':''}</span></div><div class="ksp">${spark(k.sp,k.color,150,28,k.done)}</div></div>`).join('')}</div>
  <div class="grid row2 mt">
   <div class="card"><div class="ch"><div><h3>${Tx('Cash flow','Cashflow')}</h3><div class="hint">${Tx('Income vs. expenses & savings per','Einnahmen vs. Ausgaben & Sparen pro')} ${GNAME[F.gran]} ${Tx('· tap or click a column to zoom in','· Spalte antippen oder anklicken zum Vergrößern')}</div></div></div><div id="c-cash" class="cv"></div>${legendHTML('cash',[{name:Tx('Income','Einnahmen'),color:C.inc},{name:Tx('Expenses','Ausgaben'),color:C.exp},{name:Tx('Savings','Sparen'),color:C.sav},{name:Tx('Left over','Übrig'),color:C.net}])}</div>
-  <div class="card"><div class="ch"><div><h3>${Tx('Where it goes','Wohin das Geld fließt')}</h3><div class="hint">${Tx('Expenses by group · click to analyse','Ausgaben nach Gruppen · klicken zum Analysieren')}</div></div></div><div id="c-donut"></div><div class="toplist">${gItems.map(x=>`<button class="tl" data-act="drill" data-key="g:${esc(x.name)}"><div class="tl-t"><span><i class="dot" style="background:${x.color}"></i>${esc(x.name)}</span><b>${money(x.value)}</b></div><div class="tl-s">${A.tot.expense?nf1.format(x.value/A.tot.expense*100):0}% · Ø ${money(x.value/A.months)} ${Tx('per month','pro Monat')}</div></button>`).join('')||'<div class="empty">'+Tx('No expenses in this period','Keine Ausgaben in diesem Zeitraum')+'</div>'}</div></div>
+  <div class="card"><div class="ch"><div><h3>${Tx('Where it goes','Wohin das Geld fließt')}</h3><div class="hint">${Tx('Expenses by group · click to analyse','Ausgaben nach Gruppen · klicken zum Analysieren')}</div></div></div><div id="c-donut"></div><div class="toplist">${gItems.map(x=>`<button class="tl" data-act="drill" data-key="g:${esc(x.name)}"><div class="tl-t"><span><i class="dot" style="background:${x.color}"></i>${esc(x.name)}</span><b>${money(x.value)}</b></div><div class="tl-s">${A.tot.expense?nf1.format(x.value/A.tot.expense*100):0}% · Ø ${money(x.avg)} ${Tx('per month','pro Monat')}</div></button>`).join('')||'<div class="empty">'+Tx('No expenses in this period','Keine Ausgaben in diesem Zeitraum')+'</div>'}</div></div>
  </div>
  <div class="grid row2 mt">
   <div class="card"><div class="ch"><div><h3>${Tx('Expenses by group over time','Ausgaben nach Gruppen im Zeitverlauf')}</h3><div class="hint">${Tx('Click legend items to show/hide groups','Klicken Sie auf die Legende, um Gruppen ein- oder auszublenden')}</div></div></div><div id="c-stack" class="cv"></div>${legendHTML('stack',expG.map(g=>({name:g,color:gColor(g)})))}</div>
-  <div class="card"><div class="ch"><div><h3>${Tx('Top categories','Top-Kategorien')}</h3><div class="hint">${Tx('Biggest single expenses in this period','Größte Einzelausgaben in diesem Zeitraum')}</div></div></div><div class="toplist">${top.map(x=>`<button class="tl" data-act="drill" data-key="c:${x.c.id}"><div class="tl-t"><span><i class="dot" style="background:${gColor(x.c.group)}"></i>${esc(x.c.name)}</span><b>${money(x.v)}</b></div><div class="bar-bg"><div style="width:${x.v/tmx*100}%;background:${gColor(x.c.group)}"></div></div><div class="tl-s">${esc(x.c.group)} · ${A.tot.expense?nf1.format(x.v/A.tot.expense*100):0}${Tx('% of expenses · Ø','% der Ausgaben · Ø')} ${money(x.v/A.months)}/${Tx('month','Monat')}</div></button>`).join('')||'<div class="empty">'+Tx('No expenses in this period','Keine Ausgaben in diesem Zeitraum')+'</div>'}</div></div>
+  <div class="card"><div class="ch"><div><h3>${Tx('Top categories','Top-Kategorien')}</h3><div class="hint">${Tx('Biggest single expenses in this period','Größte Einzelausgaben in diesem Zeitraum')}</div></div></div><div class="toplist">${top.map(x=>`<button class="tl" data-act="drill" data-key="c:${x.c.id}"><div class="tl-t"><span><i class="dot" style="background:${gColor(x.c.group)}"></i>${esc(x.c.name)}</span><b>${money(x.v)}</b></div><div class="bar-bg"><div style="width:${x.v/tmx*100}%;background:${gColor(x.c.group)}"></div></div><div class="tl-s">${esc(x.c.group)} · ${A.tot.expense?nf1.format(x.v/A.tot.expense*100):0}${Tx('% of expenses · Ø','% der Ausgaben · Ø')} ${money(avgM(A,x.v,A.past.cat[x.c.id]))}/${Tx('month','Monat')}</div></button>`).join('')||'<div class="empty">'+Tx('No expenses in this period','Keine Ausgaben in diesem Zeitraum')+'</div>'}</div></div>
  </div>
  <div class="card mt"><div class="ch"><div><h3>${Tx('Trends','Trends')}</h3><div class="hint">${Tx('Is each group rising, falling or stable over the selected period? Click a group to see its categories.','Steigt, fällt oder bleibt jede Gruppe im gewählten Zeitraum stabil? Klicken Sie auf eine Gruppe, um ihre Kategorien zu sehen.')}</div></div><div class="brow"><button class="link" data-act="expandall">${Tx('Expand all','Alle aufklappen')}</button><button class="link" data-act="collapseall">${Tx('Collapse all','Alle einklappen')}</button></div></div><div class="tscroll" id="trend"></div></div>`;
- chart('cash',()=>drawTS($('#c-cash'),{id:'cash',labels:A.labels,tipLabels:A.tipLabels,height:300,bars:[{name:Tx('Income','Einnahmen'),color:C.inc,values:A.type.income},{name:Tx('Expenses','Ausgaben'),color:C.exp,values:A.type.expense},{name:Tx('Savings','Sparen'),color:C.sav,values:A.type.savings}],lines:[{name:Tx('Left over','Übrig'),color:C.net,values:A.cash}],onClick:A.n>1||A.bucketMonths[0].length>1?i=>zoom(A.bucketMonths[i]):null}));
+ chart('cash',()=>drawTS($('#c-cash'),{id:'cash',labels:A.labels,tipLabels:A.tipLabels,height:300,dimFrom:dim,bars:[{name:Tx('Income','Einnahmen'),color:C.inc,values:A.type.income},{name:Tx('Expenses','Ausgaben'),color:C.exp,values:A.type.expense},{name:Tx('Savings','Sparen'),color:C.sav,values:A.type.savings}],lines:[{name:Tx('Left over','Übrig'),color:C.net,values:A.cash}],onClick:A.n>1||A.bucketMonths[0].length>1?i=>zoom(A.bucketMonths[i]):null}));
  chart('donut',()=>drawDonut($('#c-donut'),{id:'donut',items:gItems,label:Tx('total expenses','Ausgaben gesamt')}));
- chart('stack',()=>drawTS($('#c-stack'),{id:'stack',labels:A.labels,tipLabels:A.tipLabels,stacked:true,height:300,bars:expG.map(g=>({name:g,color:gColor(g),values:A.group[g].values}))}));
+ chart('stack',()=>drawTS($('#c-stack'),{id:'stack',labels:A.labels,tipLabels:A.tipLabels,stacked:true,height:300,dimFrom:dim,bars:expG.map(g=>({name:g,color:gColor(g),values:A.group[g].values}))}));
  renderTrend(A);
 }
 function renderTrend(A){
  const ord={income:0,expense:1,savings:2,trading:3};const gs=groupsList().filter(g=>A.group[g]).sort((a,b)=>ord[A.group[a].kind]-ord[A.group[b].kind]);
- const row=o=>{const tot=sum(o.values),t=trendA(o.values,A);return `<tr class="${o.cls}"${o.attr||''}><td><span class="nm">${o.cls==='grp'?`<span class="car">${o.open?'▾':'▸'}</span>`:''}<i class="dot" style="background:${o.color}"></i>${esc(o.name)}${o.tag?`<span class="tag">${esc(o.tag)}</span>`:''}</span></td><td class="r num">${money(tot)}</td><td class="r num">${money(tot/A.months)}</td><td class="r num">${money(o.values[o.values.length-1])}</td><td>${spark(o.values,o.color)}</td><td>${trendBadge(t,o.goodUp)}</td></tr>`};
- let h=`<table class="tt"><thead><tr><th>${Tx('Group / category','Gruppe / Kategorie')}</th><th class="r">${Tx('Total','Summe')}</th><th class="r">${Tx('Ø per month','Ø pro Monat')}</th><th class="r">${Tx('Latest','Zuletzt')} ${GNAME[F.gran]}</th><th>${Tx('Course','Verlauf')}</th><th>${Tx('Trend','Trend')}</th></tr></thead><tbody>`,last=null;
+ const lastI=A.done<A.n&&A.done>0?A.done-1:A.n-1; // latest complete month
+ const row=o=>{const tot=sum(o.values),t=trendA(o.values,A);return `<tr class="${o.cls}"${o.attr||''}><td><span class="nm">${o.cls==='grp'?`<span class="car">${o.open?'▾':'▸'}</span>`:''}<i class="dot" style="background:${o.color}"></i>${esc(o.name)}${o.tag?`<span class="tag">${esc(o.tag)}</span>`:''}</span></td><td class="r num">${money(tot)}</td><td class="r num">${money(avgM(A,tot,o.past))}</td><td class="r num">${money(o.values[lastI])}</td><td>${spark(o.values,o.color,100,28,A.done)}</td><td>${trendBadge(t,o.goodUp)}</td></tr>`};
+ let h=`<table class="tt"><thead><tr><th>${Tx('Group / category','Gruppe / Kategorie')}</th><th class="r">${Tx('Total','Summe')}</th><th class="r"${A.partial&&A.pastMonths?` title="${avgNote(A)}"`:''}>${Tx('Ø per month','Ø pro Monat')}${A.partial&&A.pastMonths?'*':''}</th><th class="r">${lastI<A.n-1?Tx('Last full','Letzter voller')+' '+GNAME[F.gran]:Tx('Latest','Zuletzt')+' '+GNAME[F.gran]}</th><th>${Tx('Course','Verlauf')}</th><th>${Tx('Trend','Trend')}</th></tr></thead><tbody>`,last=null;
  gs.forEach(g=>{const G=A.group[g];if(G.kind!==last){h+=`<tr class="sec"><td colspan="6">${KIND[G.kind]}</td></tr>`;last=G.kind}
   const open=EXPANDED.has(g),goodUp=G.kind!=='expense';
-  h+=row({name:g,color:gColor(g),values:G.values,goodUp,cls:'grp',open,attr:` data-act="expand" data-g="${esc(g)}"`});
-  if(open)S.categories.filter(c=>c.group===g&&A.cat[c.id]).forEach(c=>{h+=row({name:c.name,tag:c.person,color:gColor(g),values:c.type==='tradingLoss'?A.cat[c.id].map(v=>-v):A.cat[c.id],goodUp,cls:'sub'})})});
+  h+=row({name:g,color:gColor(g),values:G.values,past:A.past.group[g],goodUp,cls:'grp',open,attr:` data-act="expand" data-g="${esc(g)}"`});
+  if(open)S.categories.filter(c=>c.group===g&&A.cat[c.id]).forEach(c=>{h+=row({name:c.name,tag:c.person,color:gColor(g),values:c.type==='tradingLoss'?A.cat[c.id].map(v=>-v):A.cat[c.id],past:(c.type==='tradingLoss'?-1:1)*(A.past.cat[c.id]||0),goodUp,cls:'sub'})})});
  $('#trend').innerHTML=gs.length?h+'</tbody></table>':'<div class="empty">'+Tx('No data in this period','Keine Daten in diesem Zeitraum')+'</div>';
 }
 
 /* ---------- views: analytics ---------- */
 function drillSeries(key,A){const t=key[0],v=key.slice(2),z=new Array(A.n).fill(0);
- if(t==='t'){const m={income:[Tx('Total income','Einnahmen gesamt'),A.type.income,C.inc,true],expense:[Tx('Total expenses','Ausgaben gesamt'),A.type.expense,C.exp,false],savings:[Tx('Total savings','Sparen gesamt'),A.type.savings,C.sav,true],cash:[Tx('Left over','Übrig'),A.cash,C.net,true],trading:[Tx('Trading (net)','Trading (netto)'),A.trading,C.trd,true]}[v]||['?',z,C.net,true];return{name:m[0],values:m[1],color:m[2],goodUp:m[3],isExp:v==='expense'}}
- if(t==='g'){const G=A.group[v];return{name:v,values:G?G.values:z,color:gColor(v),goodUp:G?G.kind!=='expense':false,isExp:G&&G.kind==='expense'}}
- const c=catMap().get(v);return{name:c?c.name:'(deleted)',values:A.cat[v]||z,color:c?gColor(c.group):C.net,goodUp:c?c.type!=='expense':false,isExp:c&&c.type==='expense',sub:c?esc(`${c.group} · ${c.person}`):''}}
+ if(t==='t'){const m={income:[Tx('Total income','Einnahmen gesamt'),A.type.income,C.inc,true],expense:[Tx('Total expenses','Ausgaben gesamt'),A.type.expense,C.exp,false],savings:[Tx('Total savings','Sparen gesamt'),A.type.savings,C.sav,true],cash:[Tx('Left over','Übrig'),A.cash,C.net,true],trading:[Tx('Trading (net)','Trading (netto)'),A.trading,C.trd,true]}[v]||['?',z,C.net,true];const pa={income:A.past.type.income,expense:A.past.type.expense,savings:A.past.type.savings,cash:A.past.cash,trading:A.past.trading}[v]||0;return{name:m[0],values:m[1],past:pa,color:m[2],goodUp:m[3],isExp:v==='expense'}}
+ if(t==='g'){const G=A.group[v];return{name:v,values:G?G.values:z,past:A.past.group[v]||0,color:gColor(v),goodUp:G?G.kind!=='expense':false,isExp:G&&G.kind==='expense'}}
+ const c=catMap().get(v);return{name:c?c.name:'(deleted)',values:A.cat[v]||z,past:A.past.cat[v]||0,color:c?gColor(c.group):C.net,goodUp:c?c.type!=='expense':false,isExp:c&&c.type==='expense',sub:c?esc(`${c.group} · ${c.person}`):''}}
 function vAnalytics(){
  const V=$('#view');if(!S.entries.length){V.innerHTML=hero();return}
  const months=periodMonths(),A=aggregate(months);
@@ -699,24 +723,29 @@ function vAnalytics(){
  <div class="card mt"><div class="ch"><div><h3>${Tx('Heatmap','Heatmap')}</h3><div class="hint">${Tx('Every expense & savings category per','Jede Ausgaben- & Sparkategorie pro')} ${GNAME[F.gran]} ${Tx('— spot spikes and gaps at a glance','– Ausreißer und Lücken auf einen Blick')}</div></div><div class="seg"><button data-act="heat" data-m="row" class="${HEAT==='row'?'on':''}">${Tx('Relative per row','Relativ je Zeile')}</button><button data-act="heat" data-m="abs" class="${HEAT==='abs'?'on':''}">${Tx('Absolute','Absolut')}</button></div></div><div class="heat-wrap" id="heat"></div></div>
  <div class="grid row2 mt">
   <div class="card"><div class="ch"><div><h3>${Tx('Spending by person','Ausgaben nach Person')}</h3><div class="hint">${Tx('Expenses assigned to each family member','Ausgaben je Familienmitglied')}</div></div></div><div id="c-person" class="cv"></div>${legendHTML('person',people.map(p=>({name:p,color:pColor(p)})))}</div>
-  <div class="card"><div class="ch"><div><h3>${Tx('Share per person','Anteil je Person')}</h3><div class="hint">${Tx('Of all expenses in this period','Von allen Ausgaben in diesem Zeitraum')}</div></div></div><div class="toplist">${people.map(p=>{const v=sum(A.person[p]);return `<div class="tl" style="cursor:default"><div class="tl-t"><span><i class="dot" style="background:${pColor(p)}"></i>${esc(p)}</span><b>${money(v)}</b></div><div class="bar-bg"><div style="width:${A.tot.expense?v/A.tot.expense*100:0}%;background:${pColor(p)}"></div></div><div class="tl-s">${A.tot.expense?nf1.format(v/A.tot.expense*100):0}% · Ø ${money(v/A.months)}/${Tx('month','Monat')}</div></div>`}).join('')||'<div class="empty">'+Tx('No expenses','Keine Ausgaben')+'</div>'}</div></div>
+  <div class="card"><div class="ch"><div><h3>${Tx('Share per person','Anteil je Person')}</h3><div class="hint">${Tx('Of all expenses in this period','Von allen Ausgaben in diesem Zeitraum')}</div></div></div><div class="toplist">${people.map(p=>{const v=sum(A.person[p]);return `<div class="tl" style="cursor:default"><div class="tl-t"><span><i class="dot" style="background:${pColor(p)}"></i>${esc(p)}</span><b>${money(v)}</b></div><div class="bar-bg"><div style="width:${A.tot.expense?v/A.tot.expense*100:0}%;background:${pColor(p)}"></div></div><div class="tl-s">${A.tot.expense?nf1.format(v/A.tot.expense*100):0}% · Ø ${money(avgM(A,v,A.past.person[p]))}/${Tx('month','Monat')}</div></div>`}).join('')||'<div class="empty">'+Tx('No expenses','Keine Ausgaben')+'</div>'}</div></div>
  </div>
  <div class="card mt"><div class="ch"><div><h3>${Tx('Year over year','Jahresvergleich')}</h3><div class="hint">${Tx('Every year month by month, independent of the period above (group & people filters still apply)','Jedes Jahr Monat für Monat, unabhängig vom Zeitraum oben (Gruppen- und Personenfilter gelten weiter)')}</div></div><select data-ch="yoy">${yoyOpts}</select></div><div id="c-yoy" class="cv"></div>${legendHTML('yoy',ys.map((y,i)=>({name:String(y),color:yColor(i,ys.length)})))}<div class="tscroll mt" id="ytable"></div></div>`;
  $('.drill').value=DRILL;$('[data-ch=yoy]').value=YOY;
  drawDrill(A);renderHeat(A);
- chart('person',()=>drawTS($('#c-person'),{id:'person',labels:A.labels,tipLabels:A.tipLabels,stacked:true,height:280,bars:people.map(p=>({name:p,color:pColor(p),values:A.person[p]}))}));
+ chart('person',()=>drawTS($('#c-person'),{id:'person',labels:A.labels,tipLabels:A.tipLabels,stacked:true,height:280,dimFrom:A.done<A.n?A.done:null,bars:people.map(p=>({name:p,color:pColor(p),values:A.person[p]}))}));
  drawYoY(ys);
 }
 function yColor(i,n){const cols=['#64748b','#22d3ee','#a78bfa','#fbbf24','#f472b6','#34d399','#7c8cff'];return i===n-1?'#7c8cff':cols[(n-1-i)%cols.length]}
 function drawDrill(A){
- const d=drillSeries(DRILL,A),v=d.values,tot=sum(v),ri=runIdx(A),fv=ri>=0&&v.length>3?v.slice(0,-1):v,f=fit(fv),t=trendA(v,A);
- let mxI=0,mnI=0;v.forEach((x,i)=>{if(x>v[mxI])mxI=i;if(x<v[mnI])mnI=i});
- const st=[[Tx('Total','Summe'),money(tot),d.sub||PL(A.months,'month','months','Monat','Monate')],[Tx('Ø per month','Ø pro Monat'),money(tot/A.months),A.gran!=='month'?`Ø ${Tx('per','pro')} ${GNAME[A.gran]} ${money(tot/A.n)}`:''],[Tx('Highest','Höchster Wert'),money(v[mxI]||0),A.tipLabels[mxI]||''],[Tx('Lowest','Niedrigster Wert'),money(v[mnI]||0),A.tipLabels[mnI]||''],[Tx('Trend','Trend'),trendBadge(t,d.goodUp),Tx('robust straight-line fit','robuste Ausgleichsgerade')+(t&&t.partial?' · '+Tx('without the current month','ohne laufenden Monat'):'')]];
+ const d=drillSeries(DRILL,A),v=d.values,tot=sum(v),cv=doneVals(v,A),t=trendA(v,A),live=Math.max(1,A.live);
+ // average line and trend line are both based on the complete months, so they agree with each other and with "Ø per month"
+ const avg=cv.length?sum(cv)/cv.length:tot/A.n,tl=t&&t.fit?t.fit:null;
+ const hi=v.slice(0,live),lo=cv.length?cv:hi;let mxI=0,mnI=0;hi.forEach((x,i)=>{if(x>hi[mxI])mxI=i});lo.forEach((x,i)=>{if(x<lo[mnI])mnI=i});
+ const tsub=t&&t.irr?Tx('too irregular for a trend','zu unregelmäßig für einen Trend'):Tx('robust straight-line fit','robuste Ausgleichsgerade')+(t&&t.partial?' · '+Tx('without the current month','ohne laufenden Monat'):'');
+ const st=[[Tx('Total','Summe'),money(tot),d.sub||PL(A.months,'month','months','Monat','Monate')],[Tx('Ø per month','Ø pro Monat'),money(avgM(A,tot,d.past)),[avgNote(A),A.gran!=='month'?`Ø ${Tx('per','pro')} ${GNAME[A.gran]} ${money(avg)}`:''].filter(Boolean).join(' · ')],[Tx('Highest','Höchster Wert'),money(hi[mxI]||0),A.tipLabels[mxI]||''],[Tx('Lowest','Niedrigster Wert'),money(lo[mnI]||0),A.tipLabels[mnI]||''],[Tx('Trend','Trend'),trendBadge(t,d.goodUp),tsub]];
  if(d.isExp&&DRILL!=='t:expense')st.push([Tx('Share of expenses','Anteil an den Ausgaben'),A.tot.expense?nf1.format(tot/A.tot.expense*100)+' %':'–',Tx('in this period','in diesem Zeitraum')]);
- if(DRILL==='t:income'||DRILL==='t:expense'){const p=aggregate(prevMonths(periodMonths()));const pv=DRILL==='t:income'?p.tot.income:p.tot.expense;st.push([Tx('Previous period','Vorperiode'),money(pv),delta(tot,pv,d.goodUp)])}
+ if(DRILL==='t:income'||DRILL==='t:expense'){const {P,cut}=prevAgg(periodMonths());const pv=DRILL==='t:income'?P.tot.income:P.tot.expense;st.push([Tx('Previous period','Vorperiode'),money(pv),delta(tot,pv,d.goodUp)+(cut?' · '+Tx('up to','bis')+' '+fmtDate(cut.d):'')])}
  $('#dstats').innerHTML=st.map(([k,val,s])=>`<div class="st"><div class="k">${k}</div><div class="v">${val}</div><div class="s">${s}</div></div>`).join('');
- chart('drill',()=>drawTS($('#c-drill'),{id:'drill',labels:A.labels,tipLabels:A.tipLabels,height:300,bars:[{name:Tx('Amount','Betrag'),color:d.color,values:v}],lines:[{name:Tx('Average','Durchschnitt'),color:'#94a3b8',values:v.map(()=>tot/A.n),dash:'5 5',straight:true,noDots:true,width:1.6},{name:Tx('Trend line','Trendlinie'),color:'#7c8cff',values:v.map((_,i)=>f.at(i)),straight:true,noDots:true,width:2,dash:'2 4'}],onClick:A.n>1?i=>zoom(A.bucketMonths[i]):null}));
- const lg=$$('.lg[data-id=drill] i');if(lg[0])lg[0].style.background=d.color;
+ const lines=[{name:Tx('Average','Durchschnitt'),color:'#94a3b8',values:v.map(()=>avg),dash:'5 5',straight:true,noDots:true,width:1.6}];
+ if(tl)lines.push({name:Tx('Trend line','Trendlinie'),color:'#7c8cff',values:v.map((_,i)=>tl.at(i)),straight:true,noDots:true,width:2,dash:'2 4'});
+ chart('drill',()=>drawTS($('#c-drill'),{id:'drill',labels:A.labels,tipLabels:A.tipLabels,height:300,dimFrom:A.done<A.n?A.done:null,bars:[{name:Tx('Amount','Betrag'),color:d.color,values:v}],lines,onClick:A.n>1?i=>zoom(A.bucketMonths[i]):null}));
+ const lg=$$('.lg[data-id=drill]');if(lg[0])lg[0].querySelector('i').style.background=d.color;if(lg[2])lg[2].style.display=tl?'':'none';
 }
 function renderHeat(A){
  const rows=[];groupsList().forEach(g=>{const G=A.group[g];if(!G||G.kind==='income'||G.kind==='trading')return;const cs=S.categories.filter(c=>c.group===g&&A.cat[c.id]&&sum(A.cat[c.id]));if(!cs.length)return;rows.push({hdr:g});cs.forEach(c=>rows.push({c,v:A.cat[c.id]}))});
@@ -735,12 +764,12 @@ function drawYoY(ys){
   let vals;if(YOY.startsWith('g:')){const G=A.group[YOY.slice(2)];vals=G?G.values.slice():new Array(12).fill(0)}else vals=(YOY==='cash'?A.cash:A.type[YOY]).slice();
   vals=vals.map((v,k)=>ms[k]>cur||ms[k]<first?null:v);
   series.push({name:String(y),color:yColor(i,ys.length),values:vals,area:i===ys.length-1,width:i===ys.length-1?3:2});
-  const active=new Set(S.entries.map(em).filter(m=>m.startsWith(y+'-'))).size||1;
-  tbl.push({y,A,active})});
+  const act=new Set(S.entries.map(em).filter(m=>m.startsWith(y+'-'))),active=act.size||1,doneN=[...act].filter(m=>m<cur).length;
+  tbl.push({y,A,active,avg:doneN?A.past.type.expense/doneN:A.tot.expense/active})});
  chart('yoy',()=>drawTS($('#c-yoy'),{id:'yoy',labels:MON,height:290,lines:series}));
  let h=`<table class="tt"><thead><tr><th>${Tx('Year','Jahr')}</th><th class="r">${Tx('Income','Einnahmen')}</th><th class="r">${Tx('Expenses','Ausgaben')}</th><th class="r">${Tx('Savings','Sparen')}</th><th class="r">${Tx('Trading','Trading')}</th><th class="r">${Tx('Left over','Übrig')}</th><th class="r">${Tx('Savings rate','Sparquote')}</th><th class="r">${Tx('Ø expenses/month','Ø Ausgaben/Monat')}</th><th class="r">${Tx('vs. year before','vs. Vorjahr')}</th></tr></thead><tbody>`;
- tbl.forEach((r,i)=>{const p=tbl[i-1];h+=`<tr><td><b>${r.y}</b>${r.active<12?` <span class="tag">${r.active} ${Tx('mo','Mon.')}</span>`:''}</td><td class="r num">${money(r.A.tot.income)}</td><td class="r num">${money(r.A.tot.expense)}</td><td class="r num">${money(r.A.tot.savings)}</td><td class="r num">${money(r.A.tot.trading)}</td><td class="r num"><b>${money(r.A.tot.cash)}</b></td><td class="r num">${r.A.tot.rate==null?'–':nf1.format(r.A.tot.rate)+' %'}</td><td class="r num">${money(r.A.tot.expense/r.active)}</td><td class="r">${p?delta(r.A.tot.expense/r.active,p.A.tot.expense/p.active,false):'–'}</td></tr>`});
- $('#ytable').innerHTML=h+'</tbody></table><div class="hint" style="margin-top:8px">'+Tx('“vs. year before” compares the average monthly expenses.','„vs. Vorjahr“ vergleicht die durchschnittlichen monatlichen Ausgaben.')+'</div>';
+ tbl.forEach((r,i)=>{const p=tbl[i-1];h+=`<tr><td><b>${r.y}</b>${r.active<12?` <span class="tag">${r.active} ${Tx('mo','Mon.')}</span>`:''}</td><td class="r num">${money(r.A.tot.income)}</td><td class="r num">${money(r.A.tot.expense)}</td><td class="r num">${money(r.A.tot.savings)}</td><td class="r num">${money(r.A.tot.trading)}</td><td class="r num"><b>${money(r.A.tot.cash)}</b></td><td class="r num">${r.A.tot.rate==null?'–':nf1.format(r.A.tot.rate)+' %'}</td><td class="r num">${money(r.avg)}</td><td class="r">${p?delta(r.avg,p.avg,false):'–'}</td></tr>`});
+ $('#ytable').innerHTML=h+'</tbody></table><div class="hint" style="margin-top:8px">'+Tx('“Ø expenses/month” counts complete months only (not the current one); “vs. year before” compares these averages.','„Ø Ausgaben/Monat“ zählt nur abgeschlossene Monate (ohne den laufenden); „vs. Vorjahr“ vergleicht diese Durchschnitte.')+'</div>';
 }
 
 /* ---------- views: entries ---------- */
