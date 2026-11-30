@@ -1,0 +1,17 @@
+# Real financial data – never in this public repo
+*.csv
+*.CSV
+*.xlsx
+*.pdf
+nestfolio-backup-*.json
+haushalt-backup-*.json
+Haushalt-Daten*.json
+*selbsttest*.txt
+*selftest-report*
+private/
+
+# Claude Code personal settings
+.claude/settings.local.json
+
+# macOS
+.DS_Store
