@@ -15,7 +15,7 @@ https://dalibormiskov.github.io/haushalt/ – every push to `main` goes live, so
 Details for the user are in `tests/README.md`. All test data is synthetic.
 
 Files:
-- `tests/selftest/gen.py` – synthetic test household and expected values (exact decimal / integer-cent maths, independent of the app). Writes `tests/selftest/data.json` (generated, not committed). If `gen.py` is missing, ask the user before writing new expected values.
+- `tests/selftest/gen.py` – synthetic test household and expected values (exact decimal / integer-cent maths, independent of the app). Writes `tests/selftest/data.json` (generated, ignored by Git). If `gen.py` is missing, ask the user before writing new expected values.
 - `tests/selftest/selftest.src.js` – the self-test code; edit checks here. `/*DATA*/null` is the placeholder for the data.
 - `tests/selftest/make.py` – joins the source and `data.json` into `selftest.js` in the repo root.
 - `tests/selftest-run.js` – headless runner (Playwright, Chromium, desktop and iPhone size).
