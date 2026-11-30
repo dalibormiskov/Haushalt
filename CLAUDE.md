@@ -1,7 +1,7 @@
-# Nestfolio (repo: haushalt)
+# Nestfolio (repo: Haushalt)
 
 Private household-finance PWA for one family (Dalibor + partner, two children). Live on GitHub Pages:
-https://dalibormiskov.github.io/haushalt/ – every push to `main` goes live, so `main` must always work.
+https://dalibormiskov.github.io/Haushalt/ (capital H; the lowercase address gives "page not found") – every push to `main` goes live, so `main` must always work.
 
 ## Structure
 - `index.html` – the whole app (HTML, CSS, JS in one file, ~330 KB). No build step, no framework, no npm.

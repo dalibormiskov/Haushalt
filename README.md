@@ -36,7 +36,7 @@ A private household-finance app that runs in the browser (Mac, iPhone, any devic
 
 ## Setup (one time)
 
-1. **GitHub Pages:** Settings → Pages → Source: *Deploy from a branch*, then choose branch `main`, folder `/ (root)`. The app is then available at `https://<your-username>.github.io/haushalt/`.
+1. **GitHub Pages:** Settings → Pages → Source: *Deploy from a branch*, then choose branch `main`, folder `/ (root)`. The app is then available at `https://<your-username>.github.io/Haushalt/` (the last part is the repository name; capital letters matter).
 2. **Google Cloud** (free), at <https://console.cloud.google.com>:
    1. Create a project (e.g. "Nestfolio").
    2. *APIs & Services → Library:* enable the **Google Drive API** and the **Google Picker API**.
