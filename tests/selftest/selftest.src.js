@@ -235,6 +235,32 @@ function unzip(u){const dv=new DataView(u.buffer,u.byteOffset,u.byteLength),out=
  while(p+30<=u.length&&dv.getUint32(p,true)===0x04034b50){const meth=dv.getUint16(p+8,true),crc=dv.getUint32(p+14,true),cs=dv.getUint32(p+18,true),us=dv.getUint32(p+22,true),nl=dv.getUint16(p+26,true),xl=dv.getUint16(p+28,true);
   const name=td.decode(u.subarray(p+30,p+30+nl)),data=u.subarray(p+30+nl+xl,p+30+nl+xl+cs);out.push({name,data,meth,crcOk:crcBit(data)===crc,sizeOk:cs===us&&cs===data.length});p+=30+nl+xl+cs}
  const eo=u.length-22,ok2=eo>=0&&dv.getUint32(eo,true)===0x06054b50;return{files:out,count:ok2?dv.getUint16(eo+10,true):-1,cdOk:ok2&&dv.getUint32(eo+16,true)===p&&dv.getUint32(p,true)===0x02014b50}}
+/* ---------- a made-up Google Drive for the family-sharing checks (nothing leaves the device) ---------- */
+function fakeDrive(){const ID={ich:'1',partner:'2',neu:'3',frueher:'7',berater:'9'},P=(n,role)=>({id:ID[n],emailAddress:n+'@example.com',role,type:'user'});
+ const D={log:[],fail:'',n:0,files:{
+  HH1:{perms:[P('ich','owner'),P('partner','writer')]},
+  F25:{app:{nestfolio:'belege-2025'},perms:[P('ich','owner'),P('partner','reader')]},                       // shared before the app marked its shares
+  F26:{app:{nestfolio:'belege-2026',hh:'HH1',sh_2:'1'},perms:[P('ich','owner'),P('partner','reader'),P('berater','reader')]}, // adviser: shared by hand
+  F24:{app:{nestfolio:'belege-2024',hh:'HH0'},perms:[P('ich','owner'),P('partner','reader'),P('frueher','reader')]}}};      // another household
+ const res=(j,status=200)=>new Response(status===204?null:JSON.stringify(j),{status});
+ D.fetch=async(url,o={})=>{const u=new URL(url),m=o.method||'GET',a=u.pathname.replace('/drive/v3/','').split('/').map(decodeURIComponent),body=o.body?JSON.parse(o.body):null;
+  D.log.push(`${m} ${a.join('/')}${u.search}`);
+  if(a.length===1&&m==='GET')return res({files:Object.entries(D.files).filter(([,f])=>f.app).map(([id,f])=>({id,appProperties:{...f.app}}))});
+  if(a.length===1&&m==='POST'){const id='NEU'+(++D.n);D.files[id]={app:{...body.appProperties},perms:[P('ich','owner')]};return res({id})}
+  const f=D.files[a[1]];if(!f||D.fail==='all:'+a[1])return res({error:{message:'not found'}},404);
+  if(a[2]==='permissions'){if(m==='GET')return res({permissions:f.perms.map(p=>({...p}))});
+   if(m==='POST'){const n=body.emailAddress.split('@')[0],p={id:ID[n]||'8',emailAddress:body.emailAddress,role:body.role,type:'user'};f.perms.push(p);return res({id:p.id})}
+   if(m==='DELETE'){if(D.fail==='delete'&&a[1]!=='HH1')return res({error:{message:'busy'}},500);f.perms=f.perms.filter(p=>p.id!==a[3]);return res(null,204)}}
+  if(m==='PATCH'){Object.entries(body.appProperties||{}).forEach(([k,v])=>v===null?delete f.app[k]:f.app[k]=v);return res({id:a[1]})}
+  return res({error:{message:'unknown'}},400)};
+ D.who=id=>D.files[id].perms.map(p=>p.emailAddress.split('@')[0]).sort().join(',');
+ D.writes=()=>D.log.filter(x=>!x.startsWith('GET ')).length;
+ return D}
+// run a check with the made-up Drive connected, then put everything back
+async function withDrive(fn){const D=fakeDrive(),real=window.fetch;
+ const connect=()=>{H.load(FX);Object.assign(H.S.sync,{on:true,mode:'own',fileId:'HH1',email:'ich@example.com'});$('#toasts').innerHTML=''};
+ try{connect();H.fakeToken(true);window.fetch=D.fetch;await fn(D,connect)}finally{await sleep(80);window.fetch=real;H.fakeToken(false);H.load(FX)}}
+
 async function run(){
  await section('Grundrechnungen',async()=>{const f=H.fn;
   [['1.234,56',1234.56],['1,234.56',1234.56],['-12,5',-12.5],['1.000',1000],['€ 3,99',3.99],['0,10',0.1]].forEach(([i,e])=>ok(f.parseAmt(i)===e,`Betrag „${i}“ wird als ${fmt(e)} gelesen`,'gelesen: '+f.parseAmt(i)));
@@ -278,6 +304,12 @@ async function run(){
   ok(mg.entries[0].tx==='hw'&&mg.entries[0].tl===3&&mg.taxd.length===1,'Sync mit einem Gerät, das noch die ältere App-Version hat: Steuerangaben gehen nicht verloren',JSON.stringify(mg.entries[0]));
   ok(!f.mergeDocs(mine,{...base,entries:[{id:'m1',date:'2026-01-01',catId:'c1',amount:5,u:6}]}).entries[0].tx,'Eine neuere Änderung (Zuordnung entfernt) setzt sich weiterhin durch');
  });
+
+ await section('Beleg-Ordner – Regeln',async()=>{const f=H.fn,p=(id,n,role)=>({id,emailAddress:n+'@example.com',role,type:'user'});
+  const mem=[p('1','ich','owner'),p('2','partner','writer')],perms=[p('1','ich','owner'),p('7','frueher','reader'),p('9','berater','reader')],P=f.rcPlan(mem,perms,{sh_7:'1',sh_5:'1'},'ich@example.com');
+  eq(P.add.join(),'partner@example.com','Mitglied ohne Zugriff bekommt ihn');eq(P.del.join(),'7','Entzogen wird nur, was die App selbst geteilt hat – von Hand geteilte bleiben');eq(P.unmark.sort().join(),'5,7','Veraltete Merker werden aufgeräumt');
+  const Q=f.rcPlan([],[p('1','ich','owner'),p('4','chef','owner')],{sh_1:'1',sh_4:'1'},'ich@example.com',{id:'1',emailAddress:'ich@example.com'});eq(Q.del.join(),'','Eigentümer und eigenes Konto werden nie entfernt');
+  eq(f.rcPlan([p('2','Partner','writer')],[p('2','partner','reader')],{},'ich@example.com').add.join(),'','Groß-/Kleinschreibung der E-Mail spielt keine Rolle')});
 
  for(const [lg,th] of [['de','dark'],['de','light'],['en','dark'],['en','light']]){await setPass(lg,th);
  await section('Übersicht',async()=>{
@@ -435,6 +467,35 @@ async function run(){
    has(html,'1.835,40 €','Übersicht: Arbeitsweg');ok(!/<script/i.test(html),'Übersicht enthält kein Programm (nur Text und Tabellen)')}
   const pr=H.ST.printed||0;await click('[data-act=tax-print]');ok((H.ST.printed||0)===pr+1&&txt($('#printarea h1'))===T('Steuerjahr 2026','Tax year 2026'),'„Übersicht drucken“ bereitet die Druckansicht vor');
   H.load(FX);await sleep(20)});
+ await section('Familie & Beleg-Ordner',async()=>{
+  const settled=async(c,what)=>{await waitFor(()=>c(),4000).catch(()=>{ok(false,what,'nicht rechtzeitig fertig')});await sleep(80)};
+  await withDrive(async D=>{await nav('data');setVal(await waitFor('#fam-mail'),'Neu@Example.com');await click('[data-act=faminvite]');await settled(()=>D.files.F26.app.sh_3,'Einladen');
+   eq(D.who('HH1'),'ich,neu,partner','Einladen: neue Person ist im Haushalt');
+   eq(D.who('F25')+' | '+D.who('F26'),'ich,neu,partner | berater,ich,neu,partner','Einladen: neue Person bekommt sofort die eigenen Beleg-Ordner');
+   ok(D.files.F25.perms.concat(D.files.F26.perms).filter(p=>p.emailAddress.startsWith('neu')).every(p=>p.role==='reader'),'… nur zum Lesen');
+   const posts=D.log.filter(x=>/^POST F\d+\/permissions|^POST files\/F\d+\/permissions/.test(x));ok(posts.length===2&&posts.every(x=>x.includes('sendNotificationEmail=false')),'… ohne zusätzliche E-Mails',posts.join(' | '));
+   eq(D.who('F24'),'frueher,ich,partner','Ordner eines anderen Haushalts bekommt keine neue Person');
+   ok(D.files.F25.app.hh==='HH1'&&D.files.F25.app.sh_2==='1'&&!D.files.F26.app.sh_9,'Frühere Freigaben für Mitglieder werden gemerkt, von Hand geteilte nicht',JSON.stringify([D.files.F25.app,D.files.F26.app]));
+   await click(await waitFor('[data-act=famremove][data-mail="partner@example.com"]'));const b=await waitFor('.ov .btn.danger'),ov=$('.ov');
+   has(txt(ov),T('Auch der Zugriff auf Ihre Beleg-Ordner wird entfernt','Access to your receipt folders is removed too'),'Entfernen: Rückfrage nennt die Beleg-Ordner');
+   const bad=lowContrast(ov),w=wrongWords(ov);ok(!bad.length&&!w.length,'Rückfrage: gut lesbar und in der richtigen Sprache',bad.map(x=>x.t).concat(w).slice(0,4).join(', '));
+   await click(b);await settled(()=>!D.who('F24').includes('partner'),'Entfernen');
+   eq(['HH1','F25','F26','F24'].map(D.who).join(' | '),'ich,neu | ich,neu | berater,ich,neu | frueher,ich','Entfernte Person verliert Haushalt und alle eigenen Beleg-Ordner – andere bleiben');
+   ok(!D.files.F25.app.sh_2&&!D.files.F26.app.sh_2,'Merker der entfernten Person ist gelöscht');has(lastToast(),T('Zugriff entfernt','Access removed'),'Bestätigung nach dem Entfernen')});
+  // another member's device: the removal happened elsewhere
+  await withDrive(async D=>{D.files.F26.app.sh_2='1';D.files.HH1.perms=D.files.HH1.perms.filter(p=>p.id!=='2');await H.fn.rcAuto();
+   eq(D.who('F26'),'berater,ich','Gerät eines anderen Mitglieds: nach dem Sync wird die entfernte Person auch dort ausgesperrt');eq(D.who('F24'),'frueher,ich,partner','… Ordner eines anderen Haushalts bleiben unverändert');
+   const n=D.log.length;await H.fn.rcAuto();ok(D.log.length===n,'Direkt danach wird nicht noch einmal bei Google nachgefragt',(D.log.length-n)+' Anfragen')});
+  for(const [name,spoil] of [['Mitgliederliste ohne Eigentümer',D=>{D.files.HH1.perms=D.files.HH1.perms.filter(p=>p.role!=='owner')}],['Mitgliederliste ohne das eigene Konto',D=>{D.files.HH1.perms=[{id:'4',emailAddress:'chef@example.com',role:'owner',type:'user'}]}],['Haushaltsdatei nicht erreichbar',D=>{D.fail='all:HH1'}]])
+   await withDrive(async D=>{spoil(D);await H.fn.rcAuto();ok(D.writes()===0,`${name}: an den Beleg-Ordnern wird nichts geändert`,D.log.filter(x=>!x.startsWith('GET ')).join(' | '))});
+  await withDrive(async D=>{await nav('data');D.fail='delete';await click(await waitFor('[data-act=famremove][data-mail="partner@example.com"]'));await click(await waitFor('.ov .btn.danger'));await settled(()=>/Google Drive/.test(lastToast()),'Fehlermeldung');
+   has(lastToast(),T('noch nicht aus allen Ihren Beleg-Ordnern','not yet from all your receipt folders'),'Klappt das Entziehen nicht, sagt die App es');ok(D.files.F26.app.sh_2==='1','… und merkt es sich für den nächsten Versuch');
+   D.fail='';await H.fn.rcAuto();eq(D.who('F26'),'berater,ich','Nächster Versuch entzieht den Zugriff');eq(D.who('F25'),'ich','… auch bei Freigaben von früher')});
+  await withDrive(async D=>{const n=await H.fn.rcFolder('2023'),F=D.files[n];
+   ok(F&&F.app.nestfolio==='belege-2023'&&F.app.hh==='HH1'&&F.app.sh_2==='1','Beleg anhängen: neuer Jahresordner gehört zum Haushalt und ist geteilt',JSON.stringify(F));eq(D.who(n),'ich,partner','… mit den Mitgliedern');
+   eq(await H.fn.rcFolder('2026'),'F26','Vorhandener Jahresordner wird wiederverwendet');const o=await H.fn.rcFolder('2024');ok(o!=='F24'&&D.who('F24')==='frueher,ich,partner','Ordner eines anderen Haushalts wird nicht weiterbenutzt',o)});
+ });
+
  await section('Analyse',async()=>{
   await nav('analytics');await preset('12m');H.setDrill('t:expense');await sleep(30);
   const st=()=>{const o={};$$('#dstats .st').forEach(s=>o[txt($('.k',s))]={v:txt($('.v',s)),s:txt($('.s',s))});return o};

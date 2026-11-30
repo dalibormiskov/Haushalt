@@ -2,7 +2,7 @@
 <html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-GHtwN/LkO4e9hT/7bav9QzSYHF94Kxb+mZJzjdlMFF8=' https://accounts.google.com/gsi/client https://apis.google.com https://www.gstatic.com; connect-src 'self' https://www.googleapis.com https://accounts.google.com/gsi/ https://content.googleapis.com https://apis.google.com; frame-src https://accounts.google.com/gsi/ https://docs.google.com https://drive.google.com https://content.googleapis.com; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style https://www.gstatic.com https://fonts.googleapis.com; img-src 'self' data: https://*.googleusercontent.com https://ssl.gstatic.com https://www.gstatic.com; font-src 'self' https://fonts.gstatic.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-mSMQuOlps+f9NOlv4Yn7zkC5FEtSRksQKg2LRkY0xDw=' https://accounts.google.com/gsi/client https://apis.google.com https://www.gstatic.com; connect-src 'self' https://www.googleapis.com https://accounts.google.com/gsi/ https://content.googleapis.com https://apis.google.com; frame-src https://accounts.google.com/gsi/ https://docs.google.com https://drive.google.com https://content.googleapis.com; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style https://www.gstatic.com https://fonts.googleapis.com; img-src 'self' data: https://*.googleusercontent.com https://ssl.gstatic.com https://www.gstatic.com; font-src 'self' https://fonts.gstatic.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a0e16">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -362,7 +362,7 @@ if(window.top!==window.self){document.documentElement.innerHTML='';return}
 // self-test mode (Settings → Self-test): only on a device where the app is already unlocked; runs on its own test data
 // in a separate storage slot, with a fixed date and no network – your own data is never touched
 const ST=(()=>{try{if(new URLSearchParams(location.search).get('selftest')!=='1')return null;const r=JSON.parse(localStorage.getItem('hausbudget.app.v1')||'null');return r&&r.sync&&r.sync.on?{dl:[],net:0}:null}catch(e){return null}})();
-const ST_VER='c65d5964bf';
+const ST_VER='7e00ab53f0';
 if(ST){const D0=Date,t0=D0.now(),fixed=new D0(2026,10,15,10,0,0).getTime();{const d=new D0();ST.realToday=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}window.Date=class extends D0{constructor(...a){super(...(a.length?a:[fixed+(D0.now()-t0)]))}static now(){return fixed+(D0.now()-t0)}};
  window.fetch=()=>{ST.net++;return Promise.reject(new Error('self-test: no network'))};const xo=XMLHttpRequest.prototype.open;XMLHttpRequest.prototype.open=function(){ST.net++;throw new Error('self-test: no network')}}
 /* ---------- basics ---------- */
@@ -1016,7 +1016,7 @@ const TAXKW={
  vs:/(haftpflicht|berufsunfähig|berufsunfaehig|bu-versicherung|unfallversicherung|risikoleben)/};
 // car repairs and the like are not household services
 const TAXNO=/\b(auto|kfz|pkw|fahrzeug|werkstatt|tankstelle|tanken|car|vehicle|fuel)\b/;
-let RCF={},RCFOR=null,TAXEXP=new Set(),TAXDIS=new Set();
+let RCF={},RCFOR=null,RCQ=Promise.resolve(),RCS={at:0,hh:''},TAXEXP=new Set(),TAXDIS=new Set();
 function taxGuess(e,c){if(c.tax&&TAXID.has(c.tax))return c.tax;const t=' '+normTxt(entPayee(e)+' '+(e.note||'')+' '+(isUnk(c.id)?'':c.name))+' ';
  for(const s of TAXIDS){if(!TAXKW[s].test(t))continue;if(TAXLAB.has(s)&&TAXNO.test(normTxt(c.name+' '+c.group)))continue;return s}return''}
 const taxNeedRc=(s,amt)=>['hw','hd','kb','sg'].includes(s)||(s==='sp'&&amt>300);
@@ -1101,18 +1101,54 @@ const fileSafe=s=>String(s||'').replace(/[\\/:*?"<>|\u0000-\u001f]+/g,'-').repla
 function rcAttach(id){if(!S.sync.on)return toast(Tx('Receipts are saved in your Google Drive. Please connect Google Drive first (Settings).','Belege werden in Ihrem Google Drive gespeichert. Bitte verbinden Sie zuerst Google Drive (Einstellungen).'),'err');
  if(!tokenValid()){signIn(false);return toast(Tx('Please sign in – then tap “Receipt” again','Bitte anmelden – dann noch einmal auf „Beleg“ tippen'))}
  RCFOR=id;$('#rcfile').click()}
-async function rcShare(fid){const me=String(S.sync.email||'').toLowerCase();let fam=[];
- try{fam=(await famPerms()).map(p=>String(p.emailAddress||'').toLowerCase())}catch(e){}
- if(S.sync.owner)fam.push(String(S.sync.owner).toLowerCase());fam=[...new Set(fam)].filter(m=>m&&m!==me&&EMAIL_RE.test(m));if(!fam.length)return;
- const have=new Set((((await (await gfetch(`${DAPI}/files/${fid}/permissions?fields=permissions(emailAddress,type)`)).json()).permissions)||[]).map(p=>String(p.emailAddress||'').toLowerCase()));
- for(const m of fam)if(!have.has(m))await gfetch(`${DAPI}/files/${fid}/permissions?sendNotificationEmail=false&fields=id`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'user',role:'reader',emailAddress:m})})}
-async function rcFolder(y){if(RCF[y])return RCF[y];
- const q=encodeURIComponent(`appProperties has { key='nestfolio' and value='belege-${y}' } and trashed=false and 'me' in owners`);
- let f=(((await (await gfetch(`${DAPI}/files?q=${q}&spaces=drive&pageSize=5&fields=files(id)`)).json()).files)||[]).find(x=>ID_RE.test(x.id||''));
- if(!f)f=await (await gfetch(`${DAPI}/files?fields=id`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:`${APP_NAME} – ${Tx('Receipts','Belege')} ${y}`,mimeType:'application/vnd.google-apps.folder',appProperties:{nestfolio:'belege-'+y},description:Tx(`Receipts for the tax year ${y}, saved by the ${APP_NAME} app.`,`Belege für das Steuerjahr ${y}, abgelegt von der App ${APP_NAME}.`)})})).json();
- if(!f||!ID_RE.test(f.id||''))throw{code:'bad',msg:Tx('Folder could not be created','Ordner konnte nicht angelegt werden')};
- try{await rcShare(f.id)}catch(e){toast(Tx('The receipts folder could not be shared with your family – you can share it in Google Drive','Der Belege-Ordner konnte nicht mit Ihrer Familie geteilt werden – Sie können ihn in Google Drive teilen'),'err')}
- RCF[y]=f.id;S.ui.rcf=Object.assign({},S.ui.rcf,{[y]:f.id});write();return f.id}
+/* Who may read my receipt folders: the other people who can open the household file. Each person's app can only change its own folders,
+   so this runs after inviting / removing someone, before an upload and now and then after a sync. The app marks the shares it manages
+   (sh_<permission id> on the folder) and only takes those away again – shares made by hand in Google Drive stay. */
+const lowMail=v=>String(v||'').toLowerCase();
+const samePerson=(a,b)=>!!((a.id&&a.id===b.id)||(a.emailAddress&&lowMail(a.emailAddress)===lowMail(b.emailAddress)));
+// what has to change on one folder. members: who can open the household (null: leave sharing as it is); gone: the person just removed
+function rcPlan(members,perms,props,me,gone){const mem=members&&members.filter(m=>!(gone&&samePerson(gone,m))),inHouse=p=>mem.some(m=>samePerson(p,m)),marked=p=>props['sh_'+p.id]==='1';
+ const others=perms.filter(p=>p.type==='user'&&p.role!=='owner'&&lowMail(p.emailAddress)!==lowMail(me));
+ const del=others.filter(p=>(gone&&samePerson(gone,p))||(mem&&marked(p)&&!inHouse(p))).map(p=>p.id);
+ const add=mem?mem.filter(m=>lowMail(m.emailAddress)!==lowMail(me)&&EMAIL_RE.test(m.emailAddress||'')&&!perms.some(p=>samePerson(p,m))).map(m=>lowMail(m.emailAddress)):[];
+ const mark=mem?others.filter(p=>p.role==='reader'&&!marked(p)&&inHouse(p)&&!del.includes(p.id)).map(p=>p.id):[];
+ const unmark=Object.keys(props).filter(k=>k.startsWith('sh_')).map(k=>k.slice(3)).filter(id=>del.includes(id)||!perms.some(p=>p.id===id));
+ return{add,del,mark,unmark}}
+// the receipt folders this account owns (created by the app)
+async function rcFolders(){const q=encodeURIComponent("mimeType='application/vnd.google-apps.folder' and trashed=false and 'me' in owners"),out=[];let page='';
+ do{const j=await (await gfetch(`${DAPI}/files?q=${q}&spaces=drive&pageSize=100&fields=nextPageToken,files(id,appProperties)${page?'&pageToken='+encodeURIComponent(page):''}`)).json();
+  out.push(...(j.files||[]).filter(f=>ID_RE.test(f.id||'')&&/^belege-\d{4}$/.test((f.appProperties||{}).nestfolio||'')));page=j.nextPageToken||''}while(page);
+ return out}
+// an incomplete list must never lead to taking access away
+async function rcMembers(){const ps=await famPerms(),me=lowMail(S.sync.email);if(!me||!ps.some(p=>p.role==='owner')||!ps.some(p=>lowMail(p.emailAddress)===me))throw{code:'bad'};return ps}
+async function rcApply(f,members,gone,hh){const props=f.appProperties||{},base=`${DAPI}/files/${encodeURIComponent(f.id)}`;
+ // a folder that belongs to another household is only touched to lock out the person just removed
+ const mem=members&&(!props.hh||props.hh===hh)?members:null;if(!mem&&!gone)return;
+ const perms=((await (await gfetch(`${base}/permissions?fields=permissions(id,emailAddress,role,type)`)).json()).permissions)||[];
+ const P=rcPlan(mem,perms,props,S.sync.email,gone),set={};let fail=null;
+ P.mark.forEach(id=>set['sh_'+id]='1');P.unmark.forEach(id=>set['sh_'+id]=null);
+ for(const id of P.del)try{await gfetch(`${base}/permissions/${encodeURIComponent(id)}`,{method:'DELETE'})}catch(e){if(!(e.code==='http'&&e.status===404)){fail=e;set['sh_'+id]='1'}} // remembered, so a later run tries again
+ for(const m of P.add)try{const r=await (await gfetch(`${base}/permissions?sendNotificationEmail=false&fields=id`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'user',role:'reader',emailAddress:m})})).json();if(r&&r.id)set['sh_'+r.id]='1'}catch(e){fail=e}
+ if(mem&&!props.hh)set.hh=hh;
+ if(Object.keys(set).length)try{await gfetch(`${base}?fields=id`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({appProperties:set})})}catch(e){fail=e}
+ if(fail)throw fail}
+async function rcRun({gone,only}){const hh=S.sync.fileId;if(!S.sync.on||!hh||!ID_RE.test(hh))return;
+ const folders=only?[only]:await rcFolders();if(!folders.length)return;
+ let members=null,fail=null;try{members=await rcMembers()}catch(e){fail=e;if(!gone)throw e}
+ for(const f of folders)try{await rcApply(f,members,gone,hh)}catch(e){fail=e}
+ if(fail)throw fail}
+// one run at a time
+function rcSync(o){const run=()=>rcRun(o||{}),p=RCQ.then(run,run);RCQ=p.catch(()=>{RCS.at=0});return p}
+// after a sync: at most every 10 minutes (a failed run is tried again after the next sync)
+function rcAuto(){const hh=S.sync.fileId;if(!S.sync.on||!hh||(RCS.hh===hh&&Date.now()-RCS.at<600e3))return Promise.resolve();RCS={at:Date.now(),hh};return rcSync().catch(()=>{})}
+async function rcFolder(y){const hh=S.sync.fileId||'',key=hh+':'+y;if(RCF[key])return RCF[key];
+ let f=(await rcFolders()).find(x=>x.appProperties.nestfolio==='belege-'+y&&(!x.appProperties.hh||x.appProperties.hh===hh));
+ if(!f){const appProperties=Object.assign({nestfolio:'belege-'+y},hh?{hh}:{});
+  const r=await (await gfetch(`${DAPI}/files?fields=id`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:`${APP_NAME} – ${Tx('Receipts','Belege')} ${y}`,mimeType:'application/vnd.google-apps.folder',appProperties,description:Tx(`Receipts for the tax year ${y}, saved by the ${APP_NAME} app.`,`Belege für das Steuerjahr ${y}, abgelegt von der App ${APP_NAME}.`)})})).json();
+  if(r&&ID_RE.test(r.id||''))f={id:r.id,appProperties}}
+ if(!f)throw{code:'bad',msg:Tx('Folder could not be created','Ordner konnte nicht angelegt werden')};
+ try{await rcSync({only:f});RCF[key]=f.id}catch(e){toast(Tx('The receipts folder could not be shared with your family – you can share it in Google Drive','Der Belege-Ordner konnte nicht mit Ihrer Familie geteilt werden – Sie können ihn in Google Drive teilen'),'err')}
+ S.ui.rcf=Object.assign({},S.ui.rcf,{[y]:f.id});write();return f.id}
 async function rcUpload(id,files){const e0=S.entries.find(x=>x.id===id);if(!e0)return;const y=e0.date.slice(0,4);
  const ok=[],bad=[];files.forEach(f=>{const ext=RC_TYPES[f.type]||((f.name||'').match(/\.(pdf|jpe?g|png|heic|heif|webp|gif)$/i)||[])[1];if(!ext)bad.push(Tx(`${f.name}: only PDF or photos`,`${f.name}: nur PDF oder Fotos`));else if(f.size>20*1024*1024)bad.push(Tx(`${f.name}: larger than 20 MB`,`${f.name}: größer als 20 MB`));else if(!f.size)bad.push(Tx(`${f.name}: empty file`,`${f.name}: leere Datei`));else ok.push({f,ext:String(ext).toLowerCase().replace('jpeg','jpg')})});
  if(bad.length)toast(bad.join(' · '),'err');if(!ok.length)return;
@@ -1450,6 +1486,7 @@ async function syncNow(first){
   setSync(SY.again?'syncing':'ok');
   if(first)toast(merged?Tx('Connected – merged with the data already in your Google Drive','Verbunden – mit den Daten in Ihrem Google Drive zusammengeführt'):Tx('Connected to Google Drive','Mit Google Drive verbunden'),'ok');
   if(changed||first)softRender();
+  rcAuto();
  }catch(e){if(e.code==='gone')e={code:'gone',msg:Tx('The shared household is no longer available. Ask its owner to share it again, or leave it in Settings.','Der geteilte Haushalt ist nicht mehr verfügbar. Bitten Sie die Person, die ihn angelegt hat, ihn erneut zu teilen – oder verlassen Sie ihn in den Einstellungen.')};setSync(e.code==='auth'?'auth':e.code==='net'?'offline':'error',e);if(e.code==='busy')SY.again=true}
  finally{SY.busy=false;if(SY.again){SY.again=false;scheduleSync(800)}}
 }
@@ -1518,7 +1555,8 @@ async function famInvite(){const inp=$('#fam-mail'),mail=(inp&&inp.value||'').tr
  if(mail===String(S.sync.email||'').toLowerCase())return toast(Tx('That is your own account','Das ist Ihr eigenes Konto'),'err');if(!tokenValid())return signIn(false);
  const url=location.origin+location.pathname,msg=Tx(`Join our household finances in ${APP_NAME}: open ${url}, sign in with this Google account and choose "Join a household".`,`Willkommen in unseren Haushaltsfinanzen in ${APP_NAME}: Öffnen Sie ${url}, melden Sie sich mit diesem Google-Konto an und wählen Sie „Einem Haushalt beitreten“.`);
  try{await gfetch(`${DAPI}/files/${encodeURIComponent(S.sync.fileId)}/permissions?sendNotificationEmail=true&emailMessage=${encodeURIComponent(msg)}&fields=id`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'user',role:'writer',emailAddress:mail})});
-  if(inp)inp.value='';toast(Tx(`Invitation sent to ${mail}`,`Einladung an ${mail} gesendet`),'ok');famLoad()}
+  if(inp)inp.value='';toast(Tx(`Invitation sent to ${mail}`,`Einladung an ${mail} gesendet`),'ok');famLoad();
+  rcSync().catch(()=>toast(Tx('Your receipt folders could not be shared yet – the app will try again','Ihre Beleg-Ordner konnten noch nicht geteilt werden – die App versucht es erneut'),'err'))}
  catch(e){toast(e.code==='auth'?Tx('Please sign in again','Bitte erneut anmelden'):Tx('The invitation could not be sent','Die Einladung konnte nicht gesendet werden')+(e.msg?' ('+e.msg+')':''),'err')}}
 function initSync(){
  if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
@@ -2049,7 +2087,8 @@ document.addEventListener('click',e=>{
   case'syncpill':if(SY.state==='choose'){if(tokenValid())listShared().then(sh=>{SY.shared=sh;householdChoice(sh)}).catch(()=>householdChoice(SY.shared||[]));else signIn(false)}else if(SY.state==='auth')signIn(false);else if(SY.state!=='syncing'&&SY.state!=='signing')syncNow();break;
   case'gdconnect':signIn(true);break;
   case'faminvite':famInvite();break;
-  case'famremove':{const pid=t.dataset.pid,mail=t.dataset.mail;confirmM(Tx('Remove access','Zugriff entfernen'),Tx(`Remove ${esc(mail)} from this household? They can no longer see or change the data.`,`${esc(mail)} aus diesem Haushalt entfernen? Die Person kann die Daten dann nicht mehr sehen oder ändern.`),Tx('Remove','Entfernen'),async()=>{try{await gfetch(`${DAPI}/files/${encodeURIComponent(S.sync.fileId)}/permissions/${encodeURIComponent(pid)}`,{method:'DELETE'});toast(Tx('Access removed','Zugriff entfernt'),'ok');famLoad()}catch(e){toast(Tx('Could not remove access','Zugriff konnte nicht entfernt werden'),'err')}});break}
+  case'famremove':{const pid=t.dataset.pid,mail=t.dataset.mail;confirmM(Tx('Remove access','Zugriff entfernen'),Tx(`Remove ${esc(mail)} from this household? They can no longer see or change the data. Access to your receipt folders is removed too; the folders of other members follow the next time they open the app signed in.`,`${esc(mail)} aus diesem Haushalt entfernen? Die Person kann die Daten dann nicht mehr sehen oder ändern. Auch der Zugriff auf Ihre Beleg-Ordner wird entfernt; die Ordner anderer Mitglieder folgen, sobald diese die App angemeldet öffnen.`),Tx('Remove','Entfernen'),async()=>{try{await gfetch(`${DAPI}/files/${encodeURIComponent(S.sync.fileId)}/permissions/${encodeURIComponent(pid)}`,{method:'DELETE'})}catch(e){return toast(Tx('Could not remove access','Zugriff konnte nicht entfernt werden'),'err')}
+   famLoad();try{await rcSync({gone:{id:pid,emailAddress:mail}});toast(Tx('Access removed','Zugriff entfernt'),'ok')}catch(e){toast(Tx('Removed from the household, but not yet from all your receipt folders – please check them in Google Drive','Aus dem Haushalt entfernt, aber noch nicht aus allen Ihren Beleg-Ordnern – bitte in Google Drive prüfen'),'err')}});break}
   case'famleave':confirmM(Tx('Leave household','Haushalt verlassen'),Tx('Leave the shared household on this device? The data is removed from this device; the household itself stays in its owner’s Google Drive.','Den geteilten Haushalt auf diesem Gerät verlassen? Die Daten werden von diesem Gerät entfernt; der Haushalt selbst bleibt im Google Drive der Person, die ihn angelegt hat.'),Tx('Leave','Verlassen'),()=>{const th=S.ui.theme,sy=S.sync;S=freshState();S.ui.theme=th;S.ui.view='data';S.sync=Object.assign(sy,{fileId:null,dirty:false,last:null,mode:'',owner:''});rebuildHash();write();render();syncNow()});break;
   case'gdsync':if(tokenValid())syncNow();else signIn(false);break;
   case'gddisconnect':confirmM(Tx('Sign out','Abmelden'),Tx('Sign out on this device? The app locks until you sign in again. Your data stays in Google Drive.','Auf diesem Gerät abmelden? Die App ist gesperrt, bis Sie sich wieder anmelden. Ihre Daten bleiben in Google Drive.'),Tx('Sign out','Abmelden'),()=>{try{if(TOK&&window.google&&google.accounts&&google.accounts.oauth2)google.accounts.oauth2.revoke(TOK.t,()=>{})}catch(e){}clearToken();S.sync=SYNC0();write();setSync('off');render()});break;
@@ -2087,10 +2126,11 @@ render();
 if(!ST)initSync();
 window.__app={get S(){return S},render,loadDemo,syncNow,mergeDocs,get SY(){return SY},loanSchedule,loanBalanceAt,insights};
 if(ST){window.__hbst={ST,get S(){return S},get F(){return F},render,
+  fakeToken(on){TOK=on?{t:'selftest',exp:Date.now()+36e5}:null},
   load(doc){doc=JSON.parse(JSON.stringify(doc));const th=S&&S.ui&&S.ui.theme;S=Object.assign(migrate(doc),sanitizeDoc(doc));S.sync=SYNC0();S.ui={theme:th==='light'?'light':'dark',view:'dashboard',filter:null};S.meta.pristine=false;S.meta.lastBackup=Date.now();
-   F={preset:'12m',from:null,to:null,years:[],gran:'month',groups:[],persons:[]};HIDDEN={};EXPANDED=new Set();DRILL=null;YOY='expense';HEAT='row';SEARCH='';QA={date:todayStr(),cat:'',acct:''};TAXEXP=new Set();TAXDIS=new Set();RCF={};rebuildHash();applyPreset('12m');render()},
+   F={preset:'12m',from:null,to:null,years:[],gran:'month',groups:[],persons:[]};HIDDEN={};EXPANDED=new Set();DRILL=null;YOY='expense';HEAT='row';SEARCH='';QA={date:todayStr(),cat:'',acct:''};TAXEXP=new Set();TAXDIS=new Set();RCF={};RCS={at:0,hh:''};rebuildHash();applyPreset('12m');render()},
   setF(o){Object.assign(F,o);persistUI();render()},setDrill(k){DRILL=k;render()},
-  fn:{parseAmt,parseBankAmt,parseDate,periodHint,fit,trend,mdiff,sanitizeDoc,money,money2,nf1:v=>nf1.format(v),loanSchedule,handleCsv,catMap,planFiles,loanTwinScore,loanTwins,loanInt,loanBalanceAt,loanDue,loanHistGuess,planStartBal,insights,recurringList,setSeen:v=>{PREV_SEEN=v},taxItems,taxGuess,tax35,taxKm,taxTrading,makeZip,crc32,zipSafe,taxCSV,taxSummary,mergeDocs,TAXL}};
+  fn:{parseAmt,parseBankAmt,parseDate,periodHint,fit,trend,mdiff,sanitizeDoc,money,money2,nf1:v=>nf1.format(v),loanSchedule,handleCsv,catMap,planFiles,loanTwinScore,loanTwins,loanInt,loanBalanceAt,loanDue,loanHistGuess,planStartBal,insights,recurringList,setSeen:v=>{PREV_SEEN=v},taxItems,taxGuess,tax35,taxKm,taxTrading,makeZip,crc32,zipSafe,taxCSV,taxSummary,mergeDocs,TAXL,rcPlan,rcAuto,rcFolder}};
  const sc=document.createElement('script');sc.src='selftest.js?v='+ST_VER;sc.onerror=()=>{document.body.insertAdjacentHTML('beforeend','<div class="banner" style="position:fixed;left:16px;right:16px;bottom:16px;z-index:99">'+Tx('The self-test file (selftest.js) is missing next to index.html.','Die Selbsttest-Datei (selftest.js) fehlt neben der index.html.')+' <a class="btn" href="./">'+Tx('Back','Zurück')+'</a></div>')};document.head.appendChild(sc)}
 })();
 </script>

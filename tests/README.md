@@ -38,6 +38,8 @@ python3 tests/selftest/make.py
 
 Upload `selftest.js` together with the matching `index.html`: the self-test checks the app version it was built for.
 
+After a change to the app or to `selftest.js`, two values in `index.html` must match, in this order: `ST_VER` (first 10 characters of `shasum -a 256 selftest.js`) and the `sha256-…` fingerprint of the script in the Content-Security-Policy line near the top. If the fingerprint is wrong, the app shows an empty page. `CLAUDE.md` has the command.
+
 ## Run the tests
 
 1. Terminal window 1, from the repo root, start a small local web server:
@@ -54,7 +56,7 @@ Upload `selftest.js` together with the matching `index.html`: the self-test chec
 Expected output (about 30 seconds each):
 
 ```
-[desktop] 2202/2202 passed, 0 failed in 29.2 s
+[desktop] 2307/2307 passed, 0 failed in 31.1 s
 [desktop] own data unchanged after test & back: true | back in app: true | page errors: none
 [desktop] stranger opening ?selftest=1 stays locked: true
 ```
