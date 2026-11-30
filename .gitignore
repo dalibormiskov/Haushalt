@@ -15,3 +15,6 @@ private/
 
 # macOS
 .DS_Store
+
+# Test tools (installed by npm)
+node_modules/

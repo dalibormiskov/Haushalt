@@ -5,11 +5,33 @@ https://dalibormiskov.github.io/haushalt/ – every push to `main` goes live, so
 
 ## Structure
 - `index.html` – the whole app (HTML, CSS, JS in one file, ~330 KB). No build step, no framework, no npm.
-- `selftest.js` – built-in self-test, loaded only via `./?selftest=1` (Settings → Selbsttest). Holds fixture data and expected values.
-- `tests/selftest/gen.py` – Python generator for the self-test's expected values (exact decimal / integer-cent maths, independent of the app). If missing, ask the user before writing new expected values.
+- `selftest.js` – built-in self-test, loaded only via `./?selftest=1` (Settings → Selbsttest). Holds fixture data and expected values. **Generated – don't edit it by hand** (see Test setup).
+- `tests/` – self-test sources and headless runner (see Test setup).
 - `sw.js` – service worker (offline cache). Bump `V` when cached files change.
 - `manifest.webmanifest`, icons – PWA metadata.
 - `README.md` – user-facing description + Google Cloud setup guide. Keep it in sync with features.
+
+## Test setup
+Details for the user are in `tests/README.md`. All test data is synthetic.
+
+Files:
+- `tests/selftest/gen.py` – synthetic test household and expected values (exact decimal / integer-cent maths, independent of the app). Writes `tests/selftest/data.json` (generated, not committed). If `gen.py` is missing, ask the user before writing new expected values.
+- `tests/selftest/selftest.src.js` – the self-test code; edit checks here. `/*DATA*/null` is the placeholder for the data.
+- `tests/selftest/make.py` – joins the source and `data.json` into `selftest.js` in the repo root.
+- `tests/selftest-run.js` – headless runner (Playwright, Chromium, desktop and iPhone size).
+- `tests/package.json`, `tests/package-lock.json` – pin the Playwright version (committed; the app itself still uses no npm).
+
+Rebuild (from the repo root):
+1. `python3 tests/selftest/gen.py`
+2. `python3 tests/selftest/make.py`
+3. If `selftest.js` changed, set `ST_VER` in `index.html` to the first 10 characters of `shasum -a 256 selftest.js` (otherwise browsers may keep the old file). Commit `selftest.js`, `index.html` and the test sources together.
+
+Run:
+- Once per machine (needs Python 3 and Node.js): `cd tests && npm install playwright && npx playwright install chromium`. Never commit `node_modules/`.
+- Server, from the repo root: `python3 -m http.server 8766 --bind 127.0.0.1`
+- Second terminal: `cd tests && APP=http://127.0.0.1:8766/ node selftest-run.js` (add `desktop` or `iphone` to run only one).
+- Green = 0 failed, own data unchanged, back in app, no page errors, stranger stays locked, for both sizes; exit code 0.
+- Reports (`REPORT=selftest-report …`) must keep that name so `.gitignore` excludes them.
 
 ## Hard rules
 - **No real financial data in this repo – it is public.** Never commit bank CSVs, loan plans (`*_Monatsraten.csv`), backups (`*.json` exports), self-test reports with "Ihre Kredite" figures, or screenshots showing real numbers or names. Test data is synthetic only.
