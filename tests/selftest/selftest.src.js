@@ -7,7 +7,7 @@
 const H=window.__hbst;if(!H)return;
 const DATA=/*DATA*/null;
 const FX=DATA.fixture,XA=DATA.expected;let X=XA.de,LG='de',TH='dark',PASS='';const T=(de,en)=>LG==='en'?en:de;
-const R=[];let G='';const T0=performance.now(),errs=[];
+const R=[];let G='',SIG0=null;const T0=performance.now(),errs=[];
 addEventListener('error',e=>errs.push(String(e.message||e)));addEventListener('unhandledrejection',e=>errs.push(String(e.reason&&e.reason.message||e.reason)));
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -20,6 +20,7 @@ const fmt=v=>typeof v==='number'?(Math.round(v*100)/100).toLocaleString('de-DE')
 const txt=el=>el?norm(el.textContent):'';
 async function click(el){if(typeof el==='string'){const s=el;el=$(s);if(!el)throw new Error('Element nicht gefunden: '+s)}el.click();await sleep(25)}
 const nav=v=>click(`.nav[data-view="${v}"]`);
+const toNumbers=async()=>{await nav('dashboard');await click('.home-more [data-view=numbers]')};
 const preset=p=>click(`[data-act=preset][data-p="${p}"]`);
 function setVal(el,v){if(typeof el==='string')el=$(el);el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))}
 async function waitFor(sel,ms=4000){const t=Date.now();while(Date.now()-t<ms){const e=typeof sel==='function'?sel():$(sel);if(e)return e;await sleep(40)}throw new Error('Zeitüberschreitung beim Warten auf '+(typeof sel==='string'?sel:'Anzeige'))}
@@ -75,15 +76,17 @@ function lowContrast(root){const mix=(t,b)=>[t[0]*t[3]+b[0]*(1-t[3]),t[1]*t[3]+b
   const fg=rgbOf(cs.color),bg=bgOf(el);if(!fg||!bg)return;const f=mix(fg,bg),L1=lumOf(f),L2=lumOf(bg),cr=(Math.max(L1,L2)+0.05)/(Math.min(L1,L2)+0.05),px=parseFloat(cs.fontSize),need=px>=24||(px>=18.66&&+cs.fontWeight>=700)?3:4.5;
   if(cr<need)out.push({t:norm(el.textContent).slice(0,30),cr:Math.round(cr*100)/100,need})});return out}
 // words of the other language in headings, labels, buttons and messages (the test data itself has German names on purpose)
-const WRONG={en:['Einnahmen','Ausgaben','Übersicht','Einstellungen','Zeitraum','Summe','Durchschnitt','läuft noch','Vorperiode','Restschuld','Monate','Einträge','Eintrag','Kategorie','Kategorien','Zinsen','Tilgung','Trendlinie','pro Monat','Vermögen','Schulden','Buchungen','Konten','Gruppe','Betrag','Datum','Notiz','Speichern','Abbrechen','Löschen','Bearbeiten','Hinzufügen','Importieren','Sicherung','Schließen','Jahresvergleich','Anteil','Verlauf','Zuletzt','Höchster','Niedrigster','Sparquote','Übrig','Neuer','Filter zurücksetzen','Unregelmäßig','Steigend','Fallend','Stabil','Steuern','Bestätigt','Beleg','Belege','Arbeitskosten','Zahlungen','Handwerkerleistungen','Arbeitsweg','Steuerpaket','Wertpapiere'],
- de:['Income','Expenses','Overview','Settings','Average','Remaining','per month','in progress','Previous period','Highest','Lowest','Entries','Wealth','Category','Amount','Save','Cancel','Delete','Edit','Backup','months','Savings rate','Left over','Net worth','Debts','Close','Irregular','Rising','Falling','Stable','Taxes','Receipt','confirmed','Tradespeople','Donations','Commute','Tax package']};
+const WRONG={en:['Einnahmen','Ausgaben','Übersicht','Einstellungen','Zeitraum','Summe','Durchschnitt','läuft noch','Vorperiode','Restschuld','Monate','Einträge','Eintrag','Kategorie','Kategorien','Zinsen','Tilgung','Trendlinie','pro Monat','Vermögen','Schulden','Buchungen','Konten','Gruppe','Betrag','Datum','Notiz','Speichern','Abbrechen','Löschen','Bearbeiten','Hinzufügen','Importieren','Sicherung','Schließen','Jahresvergleich','Anteil','Verlauf','Zuletzt','Höchster','Niedrigster','Sparquote','Übrig','Neuer','Filter zurücksetzen','Unregelmäßig','Steigend','Fallend','Stabil','Steuern','Bestätigt','Beleg','Belege','Arbeitskosten','Zahlungen','Handwerkerleistungen','Arbeitsweg','Steuerpaket','Wertpapiere','Startseite','Entscheidung','Beobachtungen','Gespart','Ausgeblendete','Eigenen Konten','Rein und raus','Zahlen & Diagramme','Für Fachleute','Schulden-Anteil'],
+ de:['Income','Expenses','Overview','Settings','Average','Remaining','per month','in progress','Previous period','Highest','Lowest','Entries','Wealth','Category','Amount','Save','Cancel','Delete','Edit','Backup','months','Savings rate','Left over','Net worth','Debts','Close','Irregular','Rising','Falling','Stable','Taxes','Receipt','confirmed','Tradespeople','Donations','Commute','Tax package','Securities','Your month','Customise','Hidden observations','Own accounts','Money in and out','Figures & charts','For experts','Share of debt','Wealth today','Saved since']};
 function wrongWords(root){const t=root?root.innerText:[$('main'),...$$('.nav')].filter(Boolean).map(e=>e.innerText).join('\n'),L='A-Za-zÄÖÜäöüß';
  return WRONG[LG].filter(w=>new RegExp(`(^|[^${L}])${w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}($|[^${L}])`).test(t))}
 async function readability(){
- for(const [v,nm] of [['dashboard','Übersicht'],['analytics','Analyse'],['entries','Einträge'],['wealth','Vermögen'],['categories','Kategorien'],['tax','Steuern'],['data','Einstellungen']]){
-  await nav(v);await sleep(60);const bad=lowContrast(document.body);
+ H.S.entries.push({id:'strd',date:'2026-11-04',catId:'_unk_o',amount:42,note:'Unbekannt GmbH',q:'u',qk:'unbekannt gmbh',qp:'Unbekannt GmbH'});
+ for(const [v,nm] of [['dashboard','Startseite'],['numbers','Zahlen & Diagramme'],['analytics','Analyse'],['entries','Einträge'],['wealth','Vermögen'],['categories','Kategorien'],['tax','Steuern'],['data','Einstellungen']]){
+  if(v==='numbers')await toNumbers();else await nav(v);await sleep(60);const bad=lowContrast(document.body);
   ok(!bad.length,`Seite „${nm}“: alle Texte gut lesbar (Kontrast)`,bad.slice(0,3).map(b=>`„${b.t}“ ${String(b.cr).replace('.',',')} : 1 (nötig ${String(b.need).replace('.',',')} : 1)`).join('; ')+(bad.length>3?` … (${bad.length} Stellen)`:''));
   const w=wrongWords();ok(!w.length,`Seite „${nm}“: ${LG==='en'?'keine deutschen':'keine englischen'} Texte`,w.slice(0,6).join(', '))}
+ H.S.entries=H.S.entries.filter(e=>e.id!=='strd');
  await nav('wealth');await click('tr.clk[data-wact="loan-open"]');const lo=await waitFor('.ov #ld-stats .st');await sleep(60);let ov=$('.ov');
  let bad=lowContrast(ov);ok(!bad.length,'Kreditdetails: alle Texte gut lesbar (Kontrast)',bad.slice(0,3).map(b=>`„${b.t}“ ${b.cr} : 1`).join('; '));
  let w=wrongWords(ov);ok(!w.length,`Kreditdetails: ${LG==='en'?'keine deutschen':'keine englischen'} Texte`,w.slice(0,6).join(', '));$$('.ov').forEach(o=>o.remove());
@@ -271,7 +274,7 @@ async function run(){
   ok(Math.abs(f.fit([10,12,14,16]).slope-2)<1e-9,'Trendlinie: gleichmäßiger Anstieg ergibt genau +2 pro Monat');
   const t1=f.trend([100,100,100,100,900]);ok(t1&&t1.dir==='flat','Trend: ein einzelner Ausreißer (Bonus) kippt den Trend nicht','Ergebnis: '+(t1&&t1.dir));
   const t2=f.trend([100,110,120,130,140]);ok(t2&&t2.dir==='up','Trend: echter Anstieg wird als „Steigend“ erkannt');
-  const t3=f.trend([0,0,0,0,0,40,0,0,0,0,0,0,40,100,0,0,13.3,40,0,0,0,0,0]);ok(t3&&t3.irr,'Trend: Beträge nur ab und zu (z. B. Erstattungen) → „Unregelmäßig“ statt eines falschen Trends','Ergebnis: '+(t3&&t3.dir));
+  const t3=f.trend([0,0,0,0,0,40,0,0,0,0,0,0,40,100,0,0,13.3,40,0,0,0,0,0]);ok(t3&&t3.irr,'Trend: Beträge nur ab und zu (z. B. Erstattungen) → „Kommt nicht jeden Monat“ statt eines falschen Trends','Ergebnis: '+(t3&&t3.dir));
   const f3=f.fit([10,20,60]);ok(Math.abs(f3.at(1)-30)<1e-9,'Trendlinie verläuft durch den Durchschnitt (in der Mitte des Zeitraums)','Wert in der Mitte: '+f3.at(1));
   eq(f.money(1234.5),'1.235 €','Rundung auf ganze Euro');eq(f.money(-0.4),'0 €','Kein „-0 €“');eq(f.money2(-1234.5),'-1.234,50 €','Betrag mit Cent');eq(f.nf1(14.25),'14,3','Prozent mit einer Nachkommastelle');
   const sd=f.sanitizeDoc({categories:FX.categories,entries:[{id:'ok1',date:'2026-01-01',catId:'c_le',amount:5},{id:'b1',date:'2026-13-45x',catId:'c_le',amount:5},{id:'b2',date:'2026-01-01',catId:'c_le',amount:'abc'},{id:'b3',date:'2026-01-01',catId:'c_le',amount:5,pm:'2026-13'}]});
@@ -312,13 +315,13 @@ async function run(){
   eq(f.rcPlan([p('2','Partner','writer')],[p('2','partner','reader')],{},'ich@example.com').add.join(),'','Groß-/Kleinschreibung der E-Mail spielt keine Rolle')});
 
  for(const [lg,th] of [['de','dark'],['de','light'],['en','dark'],['en','light']]){await setPass(lg,th);
- await section('Übersicht',async()=>{
-  await nav('dashboard');await preset('12m');
+ await section('Zahlen & Diagramme',async()=>{
+  await toNumbers();await preset('12m');
   eq(txt($('.period')),X.p12.label,'Zeitraum „12M“');
   const K=kpis();Object.entries(X.p12.kpi).forEach(([l,[v,d]])=>{const k=K.find(x=>x.label===l);eq(k&&k.val,v,`Kachel „${l}“: Wert`);eq(k&&k.delta,d,`Kachel „${l}“: Vergleich mit Vorperiode`)});
   const cs=$('#c-cash svg'),A=axis(cs,'Cashflow-Diagramm');if(A){
    cmpSeries(bars(cs,A,'#34d399'),X.p12.series.income,A,'Cashflow-Diagramm: Einnahmen-Balken passen zu den Zahlen');
-   cmpSeries(bars(cs,A,'#fb7185'),X.p12.series.expense,A,'Cashflow-Diagramm: Ausgaben-Balken passen zu den Zahlen');
+   cmpSeries(bars(cs,A,'#fb923c'),X.p12.series.expense,A,'Cashflow-Diagramm: Ausgaben-Balken passen zu den Zahlen');
    cmpSeries(bars(cs,A,'#a78bfa'),X.p12.series.savings,A,'Cashflow-Diagramm: Sparen-Balken passen zu den Zahlen');
    cmpSeries(dots(cs,A,'#60a5fa'),X.p12.series.cash,A,'Cashflow-Diagramm: Linie „Übrig“ passt zu den Zahlen')}
   for(const i of [7,9,11]){const t=await tip(cs,i),e=X.p12.tip[i];eq(t&&t.label,e.label,`Cashflow-Tooltip ${e.label}: Monat`);[T('Einnahmen','Income'),T('Ausgaben','Expenses'),T('Sparen','Savings'),T('Übrig','Left over')].forEach(n=>eq(t&&t.rows[n],e[n],`Cashflow-Tooltip ${e.label}: ${n}`))}
@@ -333,7 +336,7 @@ async function run(){
   const gl=$$('.tl[data-key^="g:"]');Object.entries(X.p12.groupAvg).forEach(([g,a])=>{const t=gl.find(x=>txt($('.tl-t span',x))===g);has(t&&txt($('.tl-s',t)),'Ø '+a+T(' pro Monat',' per month'),`Ausgabengruppe „${g}“: Ø pro Monat ohne laufenden Monat`)});
   if(!X.p12.cmp){const vs=$('.kpi .vs');eq(vs&&vs.textContent,T('kein Vergleich¹','no comparison¹'),'12 Monate: Daten beginnen erst im Jan 2025 → kein irreführender Vergleich mit der Vorperiode');eq(txt($('.kpi-note')),'¹ '+X.p12.noCmp,'Hinweis erklärt, warum nicht verglichen wird')}
   await preset('6m');{const K6=kpis();Object.entries(X.p6.kpi).forEach(([l,[v,d]])=>{const k=K6.find(x=>x.label===l);eq(k&&k.val,v,`6 Monate, Kachel „${l}“: Wert`);eq(k&&k.delta,d,`6 Monate, Kachel „${l}“: Vergleich mit Vorperiode`)});
-   const vs=$('.kpi .vs');has(vs&&vs.textContent,T('Vorperiode*','previous period*'),'Vergleich mit Vorperiode ist als „bis zum gleichen Tag“ markiert');has(vs&&vs.title,T(`bis zum gleichen Tag (${X.p6.cut})`,`up to the same day (${X.p6.cut})`),'Hinweis nennt den Stichtag der Vorperiode');ok(!$('.kpi-note'),'6 Monate: Vorperiode vollständig mit Daten → Vergleich wird gezeigt')}
+   const vs=$('.kpi .vs');has(vs&&vs.textContent,T('im Vergleich zu den 6 Monaten davor*','compared with the 6 months before*'),'Vergleich mit Vorperiode ist als „bis zum gleichen Tag“ markiert');has(vs&&vs.title,T(`bis zum gleichen Tag (${X.p6.cut})`,`up to the same day (${X.p6.cut})`),'Hinweis nennt den Stichtag der Vorperiode');ok(!$('.kpi-note'),'6 Monate: Vorperiode vollständig mit Daten → Vergleich wird gezeigt')}
   await preset('12m');
   const rows=$$('#trend tr.grp');X.p12.trends.forEach(e=>{const r=rows.find(r=>txt(r.cells[0]).replace(/^[▸▾] ?/,'')===e.name);if(!r)return ok(false,`Trendtabelle: Gruppe „${e.name}“`,'Zeile fehlt');
    eq(txt(r.cells[1]),e.total,`Trendtabelle „${e.name}“: Summe`);eq(txt(r.cells[2]),e.avg,`Trendtabelle „${e.name}“: Ø pro Monat`);eq(txt(r.cells[3]),e.last,`Trendtabelle „${e.name}“: letzter Monat`);
@@ -342,9 +345,9 @@ async function run(){
 
 
  await section('Detailseiten & Entscheidungen',async()=>{
-  await nav('dashboard');await preset('12m');
+  await toNumbers();await preset('12m');
   const nm=r=>{const s=r.querySelector('span'),cs=s.querySelector('.cs');return s.textContent.replace(cs?cs.textContent:'','').trim()},am=r=>r.querySelector('.num').childNodes[0].textContent.trim(),num=v=>+String(v).replace(/[^\d,-]/g,'').replace(',','.');
-  for(const [kk,l] of [['income',T('Einnahmen','Income')],['expense',T('Ausgaben','Expenses')],['savings',T('Sparen','Savings')],['trading',T('Trading (netto)','Trading (net)')],['cash',T('Übrig','Left over')],['rate',T('Sparquote','Savings rate')]]){
+  for(const [kk,l] of [['income',T('Einnahmen','Income')],['expense',T('Ausgaben','Expenses')],['savings',T('Sparen','Savings')],['trading',T('Wertpapiere (netto)','Securities (net)')],['cash',T('Übrig','Left over')],['rate',T('Sparquote','Savings rate')]]){
    await click(`button.kpi[data-k="${kk}"]`);await waitFor('#kpi-val');await sleep(20);const v=X.p12.kpi[l][0];
    eq(txt($('#kpi-val')),v,`Kachel „${l}“ öffnet ihre Detailseite mit derselben Zahl`);eq(txt($('#title')),l,`Detailseite „${l}“: Überschrift`);
    if(!X.p12.cmp)has(txt($('#view')),T('Kein Vergleich','No comparison'),`Detailseite „${l}“: erklärt, warum nicht verglichen wird`);
@@ -352,20 +355,21 @@ async function run(){
     const tot=rows.reduce((a,r)=>a+num(am(r)),0);ok(Math.abs(tot-num(v))<=rows.length*0.5+0.5,'Detail Ausgaben: alle Kategorien zusammen ergeben die Summe',`${tot} statt ${num(v)}`);
     const bad=lowContrast(document.body);ok(!bad.length,'Detailseite: alle Texte gut lesbar (Kontrast)',bad.slice(0,3).map(b=>`„${b.t}“ ${b.cr} : 1`).join('; '));const w=wrongWords();ok(!w.length,`Detailseite: ${LG==='en'?'keine deutschen':'keine englischen'} Texte`,w.slice(0,6).join(', '))}
    if(kk==='cash'){const wf=$$('.wf tr').map(r=>txt(r));const K=X.p12.kpi,abs=x=>x.replace(/^-/,'');
-    has(wf[0],K[T('Einnahmen','Income')][0],'Übrig: Zeile Einnahmen');has(wf[1],abs(K[T('Trading (netto)','Trading (net)')][0]),'Übrig: Zeile Trading');has(wf[2],K[T('Ausgaben','Expenses')][0],'Übrig: Zeile Ausgaben');has(wf[3],K[T('Sparen','Savings')][0],'Übrig: Zeile Sparen');has(wf[4],v,'Übrig: Einnahmen + Trading − Ausgaben − Sparen = Übrig')}
+    has(wf[0],K[T('Einnahmen','Income')][0],'Übrig: Zeile Einnahmen');has(wf[1],abs(K[T('Wertpapiere (netto)','Securities (net)')][0]),'Übrig: Zeile Trading');has(wf[2],K[T('Ausgaben','Expenses')][0],'Übrig: Zeile Ausgaben');has(wf[3],K[T('Sparen','Savings')][0],'Übrig: Zeile Sparen');has(wf[4],v,'Übrig: Einnahmen + Trading − Ausgaben − Sparen = Übrig')}
    if(kk==='savings'){const tr=$$('.wf tr.tot td');eq(tr.length?txt(tr[tr.length-1]):'',v,'Sparen: eingezahlt minus entnommen ergibt die Summe')}
    if(kk==='trading'){const tr=$$('.wf tr.tot td');eq(tr.length?txt(tr[1]):'',v,'Trading: Gewinne minus Verluste ergibt die Summe')}
    if(kk==='rate')has(txt($('#view .note-box.mt')),v,'Sparquote: Rechnung Sparen ÷ Einnahmen wird gezeigt');
-   await click('#view [data-act=nav][data-view=dashboard]');await waitFor('button.kpi')}
+   await click('#view .kh-top [data-view=numbers]');await waitFor('button.kpi')}
   // 6 months: the period before is covered → "what changed" lists the biggest changes
   await preset('6m');await click('button.kpi[data-k="expense"]');await waitFor('#kpi-val');await sleep(20);
   const dr=$$('.drv');X.p6.drv.slice(0,4).forEach((e,i)=>{const r=dr[i];const t=r?txt(r):'';has(t,e.name,`Was sich verändert hat, Zeile ${i+1}: ${e.name}`);has(t,`${e.from} → ${e.to}`,`Was sich verändert hat, ${e.name}: vorher → jetzt`);has(t,e.d,`Was sich verändert hat, ${e.name}: Veränderung`)});
-  await click('#view [data-act=nav][data-view=dashboard]');await waitFor('button.kpi');await preset('12m');
+  await click('#view .kh-top [data-view=numbers]');await waitFor('button.kpi');await preset('12m');
   // decisions needed: one suggestion, two unknown transactions from the same payee
   H.S.entries.push({id:'stq1',date:'2026-11-03',catId:'c_le',amount:23.45,note:'Testmarkt · Einkauf',q:'s',qs:'auto',qk:'testmarkt',qp:'Testmarkt'},{id:'stq2',date:'2026-11-04',catId:'_unk_o',amount:42,note:'Unbekannt GmbH · Rechnung 7',q:'u',qk:'unbekannt gmbh',qp:'Unbekannt GmbH'},{id:'stq3',date:'2026-11-05',catId:'_unk_o',amount:8,note:'Unbekannt GmbH · Rechnung 8',q:'u',qk:'unbekannt gmbh',qp:'Unbekannt GmbH'});H.render();await sleep(30);
   has(txt($('#qbar')),T('3 Buchungen brauchen Ihre Entscheidung','3 transactions need your decision'),'Hinweis oben: Entscheidungen nötig');
   for(const v of ['analytics','entries','wealth','data']){await nav(v);if(!/Entscheidung|decision/.test(txt($('#qbar'))))ok(false,'Hinweis oben fehlt auf Seite '+v)}ok(true,'Hinweis oben auf jeder Seite');
-  await nav('dashboard');const K=kpis(),ex=K.find(x=>x.label===T('Ausgaben','Expenses'));eq(ex&&ex.val,H.fn.money(X.p12.series.expense.reduce((a,b)=>a+b,0)+73.45),'Offene Buchungen zählen vorläufig mit (Summe bleibt vollständig)');
+  await nav('dashboard');ok(!txt($('#qbar'))&&/3/.test(txt($('.hd'))),'Auf der Startseite zeigt der Block die offenen Entscheidungen');
+  await toNumbers();has(txt($('#qbar')),T('3 Buchungen brauchen Ihre Entscheidung','3 transactions need your decision'),'Hinweis oben auch auf „Zahlen & Diagramme“');const K=kpis(),ex=K.find(x=>x.label===T('Ausgaben','Expenses'));eq(ex&&ex.val,H.fn.money(X.p12.series.expense.reduce((a,b)=>a+b,0)+73.45),'Offene Buchungen zählen vorläufig mit (Summe bleibt vollständig)');
   const gq=$$('.tl[data-key^="g:"]').find(x=>txt($('.tl-t span',x))===T('Zu prüfen','To review'));eq(gq&&txt($('.tl-t b',gq)),H.fn.money(50),'Unbekannte Ausgaben erscheinen als Gruppe „Zu prüfen“');
   await click('#qbar [data-view=decide]');await waitFor('.dec-row');eq($$('.dec-row').length,3,'Entscheidungsseite: 3 Buchungen');
   {const bad=lowContrast(document.body);ok(!bad.length,'Entscheidungsseite: alle Texte gut lesbar (Kontrast)',bad.slice(0,3).map(b=>`„${b.t}“ ${b.cr} : 1`).join('; '));const w=wrongWords();ok(!w.length,`Entscheidungsseite: ${LG==='en'?'keine deutschen':'keine englischen'} Texte`,w.slice(0,6).join(', '))}
@@ -379,7 +383,7 @@ async function run(){
   H.load(FX);await sleep(20)});
 
  await section('Was wir sehen',async()=>{
-  H.load(FX);await nav('dashboard');await preset('12m');await sleep(20);
+  H.load(FX);await toNumbers();await preset('12m');await sleep(20);
   const L=H.fn.insights(),by=Object.fromEntries(L.map(c=>[c.id,c]));
   for(const [id,ex] of Object.entries(X.ins)){const c=by[id];if(!c){ok(false,`Beobachtung „${ex[0]}“`,'fehlt');continue}
    eq(c.title,ex[0],`Beobachtung: ${ex[0].slice(0,60)}`);ex.slice(1).forEach(t=>has(c.text,t,`Beobachtung „${ex[0].slice(0,40)}…“: Details`))}
@@ -406,7 +410,114 @@ async function run(){
   has(M.seen&&M.seen.title,T('Seit Ihrem letzten Besuch','Since your last visit'),'„Seit Ihrem letzten Besuch“ zählt neue oder geänderte Einträge');
   {const c=H.fn.insights().find(c=>c.id.startsWith('chg:')&&/Musikdienst/.test(c.title));eq(c&&c.title,T('Musikdienst: Betrag geändert von 10,99 € auf 11,99 €','Musikdienst: amount changed from 10,99 € to 11,99 €'),'Preisänderung: die letzte Erhöhung wird genannt (nicht die erste)');has(c&&c.text,T('Seit 12.09.2026','Since 12.09.2026'),'… mit dem Datum, seit dem der neue Betrag gilt');ok(c&&c.kind==='warn','Neue Preiserhöhung (letzte 3 Monate) steht als Hinweis oben')}
   ok(['big','dup','miss'].every(k=>M[k]&&M[k].kind==='warn'),'Auffälligkeiten stehen als Hinweis oben');
+  await nav('dashboard');await sleep(20);{const c=$$('.hm .ins');eq(c.map(e=>H.fn.insType(e.dataset.ins)).join(),'big,miss,dup','Startseite: Auffälligkeiten zuerst, nach Betrag geordnet');
+   const red=getComputedStyle(c[2]||document.body).borderTopColor,amber=getComputedStyle(c[0]||document.body).borderTopColor;ok(c[2]&&c[2].classList.contains('alert')&&!c[0].classList.contains('alert')&&!c[1].classList.contains('alert')&&red!==amber,'Rot nur für die mögliche doppelte Abbuchung, sonst gelb',`${red} / ${amber}`)}
   H.fn.setSeen(0);H.load(FX);await sleep(20)});
+ await section('Startseite',async()=>{const f=H.fn,E=X.home;
+  const pieces=()=>$$('#view .home>[data-piece]').map(e=>e.dataset.piece).join(),cards=()=>$$('.hm .ins').map(e=>e.dataset.ins),types=()=>cards().map(f.insType).join();
+  const clean=(root,name)=>{const bad=lowContrast(root);ok(!bad.length,`${name}: alle Texte gut lesbar (Kontrast)`,bad.slice(0,3).map(b=>`„${b.t}“ ${b.cr} : 1`).join('; '));const w=wrongWords(root===document.body?null:root);ok(!w.length,`${name}: ${LG==='en'?'keine deutschen':'keine englischen'} Texte`,w.slice(0,6).join(', '))};
+  const month=(e,what)=>{eq(txt($('#hm-month')),e.title,`${what}: Monat`);
+   [['income','Einnahmen'],['expense','Ausgaben'],['cash','Übrig']].forEach(([k,n])=>{const b=$(`.hm-f[data-k="${k}"]`);eq(b&&txt($('b',b)),e[k][0],`${what}: ${n}`);eq(b&&txt($('.delta',b)),e[k][1],`${what}: ${n} im Vergleich zum Monat davor`)});
+   eq(txt($('.hm-s[data-k="savings"]')),T('Gespart: ','Saved: ')+e.savings,`${what}: Gespart`);
+   const t=$('.hm-s[data-k="trading"]');if(e.trading)eq(t&&txt(t),T('Wertpapiere: ','Securities: ')+e.trading,`${what}: Wertpapiere`);else ok(!t,`${what}: ohne Wertpapiergeschäfte keine Zeile dafür`,txt(t));
+   eq(txt($('#hm-cmp')),e.cmp,`${what}: nennt den Vergleichsmonat`)};
+  H.load(FX);await nav('dashboard');await sleep(30);
+  eq(pieces(),'month,wealth','Standard: „Ihr Monat“ und „Vermögen heute“ – ohne offene Entscheidungen kein Block dafür');
+  eq(txt($('#title')),T('Übersicht','Overview'),'Startseite: Überschrift');ok(!$('#newBtn').offsetParent&&!$('#subtitle').offsetParent,'Startseite: ohne Untertitel und „Neuer Eintrag“ (spart Platz)');ok(!$('.kpi')&&!$('#c-cash')&&!txt($('#fbar')),'Startseite: ohne Kacheln, Diagramme und Filterleiste');
+  month(E.now,'Laufender Monat');
+  H.setF({preset:'years',years:[2025],groups:['Wohnen'],persons:['Ich'],gran:'year'});await sleep(20);month(E.now,'Mit gesetzten Filtern unverändert');
+  for(const [last,e,what] of [['2026-10',E.oct,'Daten nur bis Oktober'],['2026-07',E.jul,'Daten nur bis Juli']]){H.load(FX);H.S.entries=H.S.entries.filter(x=>(x.pm||x.date.slice(0,7))<=last);H.render();await sleep(20);month(e,what)}
+  // observations on the home screen
+  H.load(FX);await nav('dashboard');await sleep(20);
+  eq(types(),X.homeTop.join(),'Startseite: höchstens 3 Beobachtungen, die mit dem größten Betrag zuerst');
+  ok($$('.hm .ins.mini').length===3&&!$('.hm .ins-b span')&&$$('.hm [data-act=ins-menu]').length===3,'Startseite: nur Titel, jede Karte mit „⋯“');
+  has(txt($('.hm')),T('keine Finanz- oder Steuerberatung','not financial or tax advice'),'Startseite: Hinweis „keine Finanzberatung“');
+  const L=f.insights(),sigs=Object.fromEntries(L.map(c=>[c.id,f.insSig(c)]));
+  if(!SIG0)SIG0=sigs;else ok(JSON.stringify(sigs)===JSON.stringify(SIG0),'Sprache und Darstellung machen eine Karte nicht „neu“',Object.keys(sigs).filter(k=>sigs[k]!==SIG0[k]).join(', '));
+  ok(cards().every(id=>{const s=H.S.ui.insSeen[id];return s&&s[0]===sigs[id]&&s[1]==='2026-11-15'}),'Die App merkt sich, seit wann eine Karte zu sehen ist',JSON.stringify(H.S.ui.insSeen));
+  // ranking and the 14 days, on made-up cards
+  const mk=(id,o)=>Object.assign({id,prio:5,kind:'info',sig:[id]},o),ids=(l,off,seen)=>f.homeCards(l,off||[],seen||{},'2026-11-15').map(c=>c.id).join();
+  const R1=[mk('rec',{prio:6}),mk('review',{impact:50}),mk('fees',{impact:900}),mk('miss:a',{kind:'warn',impact:10}),mk('open',{kind:'warn',impact:9999}),mk('dup:b',{kind:'warn',impact:40})];
+  eq(ids(R1),'dup:b,miss:a,fees','Reihenfolge: Warnungen zuerst, dann der größere Betrag; „offene Entscheidungen“ nie als Karte');
+  eq(ids(R1,['dup','fees']),'miss:a,review,rec','Ausgeblendete Arten erscheinen nicht, die nächsten rücken nach');
+  const R2=[mk('save'),mk('nw'),mk('split')],sn=(c,d)=>[f.insSig(c),d];
+  eq(ids(R2,[],{save:sn(R2[0],'2026-11-05'),nw:sn(R2[1],'2026-11-10')}),'split,nw,save','Bei gleichem Betrag: die neuere Karte zuerst');
+  eq(ids([mk('a',{prio:7}),mk('b',{prio:3})]),'b,a','Sonst gilt die gewohnte Rangfolge');
+  const c1=mk('fees',{impact:5});
+  eq(ids([c1],[],{fees:sn(c1,'2026-11-02')}),'fees','Eine Karte bleibt 13 Tage nach dem ersten Anzeigen sichtbar');
+  eq(ids([c1],[],{fees:sn(c1,'2026-11-01')}),'','Nach 14 Tagen ohne Neues verschwindet sie von der Startseite');
+  eq(ids([Object.assign({},c1,{sig:['neu']})],[],{fees:sn(c1,'2026-10-01')}),'fees','Neue Zahlen machen die Karte wieder neu');
+  const without=X.homeTop.filter(t=>t!=='chg').concat('next30').join(),seenChg=d=>{H.S.ui.insSeen={chg:[sigs.chg,d]};H.render()};
+  seenChg('2026-11-01');await sleep(20);eq(types(),without,'Startseite: eine 14 Tage alte Karte macht der nächsten Platz');
+  seenChg('2026-11-02');await sleep(20);eq(types(),X.homeTop.join(),'Startseite: nach 13 Tagen ist sie noch da');
+  // don't show again
+  await click('.hm [data-act=ins-menu][data-id="chg"]');let ov=await waitFor('.ov .mf .btn.pri').then(()=>$('.ov'));clean(ov,'Fenster „Nicht mehr zeigen“');
+  await click('.ov .mf .btn.pri');await sleep(30);eq(types(),without,'„Nicht mehr zeigen“ nimmt diese Art von der Startseite');ok((H.S.ui.insOff||[]).join()==='chg','… und merkt sich das auf dem Gerät',JSON.stringify(H.S.ui.insOff));
+  await click($$('#toasts .toast button').pop());await sleep(30);eq(types(),X.homeTop.join(),'„Rückgängig“ holt die Karte zurück');
+  await click('.hm [data-act=ins-menu][data-id="chg"]');await click('.ov .mf .btn.pri');await sleep(30);
+  await click('.hm [data-act=nav][data-view=insights]');await waitFor('.ins');ok(!!$('.ins[data-ins="chg"]'),'„Was wir sehen“ zeigt auch ausgeblendete Karten');
+  await nav('data');has(txt($('#hidden-card')),T('Geänderte regelmäßige Beträge','Changed regular amounts'),'Einstellungen nennen die ausgeblendete Art');clean($('#view'),'Einstellungen mit ausgeblendeter Art');
+  H.ST.dl.length=0;await click('[data-act=export]');{const b=H.ST.dl.pop();ok(b&&!/insOff|insSeen|"ui"/.test(b.text),'Startseite und ausgeblendete Karten bleiben auf dem Gerät (nicht in Sicherung oder Drive)')}
+  await nav('data');await click('[data-act=ins-unhide][data-t="chg"]');await sleep(20);has(txt($('#hidden-card')),T('Nichts ausgeblendet.','Nothing is hidden.'),'„Wieder zeigen“ in den Einstellungen');
+  await nav('dashboard');await sleep(20);eq(types(),X.homeTop.join(),'… danach ist die Karte wieder auf der Startseite');
+  H.S.ui.home='kaputt';H.S.ui.insOff=['<img>',5,'chg'];H.S.ui.insSeen=[1];H.render();await sleep(20);
+  ok(pieces()==='month,wealth'&&types()===without,'Unbrauchbare gespeicherte Einstellungen schaden nicht',pieces()+' / '+types());
+  // the other two blocks
+  H.load(FX);await nav('dashboard');
+  const q=(id,a)=>({id,date:'2026-11-04',catId:'_unk_o',amount:a,note:'Unbekannt GmbH',q:'u',qk:'unbekannt gmbh',qp:'Unbekannt GmbH'});
+  H.S.entries.push(q('sth1',42));H.render();await sleep(20);has(txt($('.hd')),T('1 Entscheidung offen','1 decision open'),'Block „Entscheidungen“: Einzahl');
+  H.S.entries.push(q('sth2',8));H.render();await sleep(20);has(txt($('.hd')),T('2 Entscheidungen offen','2 decisions open'),'Block „Entscheidungen“: Anzahl');
+  eq(pieces(),'month,decide,wealth','Die drei Blöcke in der Standard-Reihenfolge');ok(!txt($('#qbar'))&&!cards().includes('open'),'Startseite: kein zweiter Hinweis zu den Entscheidungen');
+  // on a phone the three blocks must be visible without scrolling
+  if(innerWidth>=375&&innerWidth<=480&&innerHeight>=660){scrollTo(0,0);await sleep(30);const b=$('.hw').getBoundingClientRect().bottom;ok(b<=innerHeight-10,'iPhone: alle drei Blöcke sind ohne Scrollen sichtbar',`Unterkante bei ${Math.round(b)} von ${innerHeight} Punkten`);
+  }
+  if(innerWidth<=480)ok($$('.hm,.hm-f,.hd,.hw').every(e=>e.scrollWidth<=e.clientWidth+1),'Handy: nichts ragt seitlich aus den Blöcken',$$('.hm,.hm-f,.hd,.hw').filter(e=>e.scrollWidth>e.clientWidth+1).map(e=>e.className).join(', '));
+  clean(document.body,'Startseite mit allen drei Blöcken');
+  await click('.hd [data-view=decide]');await waitFor('.dec-row');ok($$('.dec-row').length===2,'Block „Entscheidungen“ führt zur Entscheidungsseite');
+  await nav('dashboard');{const w=X.wealth.kpi[T('Nettovermögen','Net worth')];eq(txt($('#hw-net')),w[0],'„Vermögen heute“: Nettovermögen');has(txt($('.hw')),w[1],'„Vermögen heute“: Veränderung in 12 Monaten')}
+  await click('.hw');eq(txt($('#title')),T('Vermögen','Wealth'),'„Vermögen heute“ führt zur Seite Vermögen');
+  H.load(Object.assign({},FX,{accounts:[],assets:[],loans:[]}));await nav('dashboard');ok(!$('.hw'),'Ohne Konten, Werte und Kredite kein Vermögensblock');
+  // a figure opens its detail page for that month
+  H.load(FX);H.setF({groups:['Wohnen']});await nav('dashboard');await click('.hm-f[data-k="expense"]');await waitFor('#kpi-val');
+  eq(txt($('#title')),T('Ausgaben','Expenses'),'Zahl antippen öffnet die Detailseite');eq(txt($('#kpi-val')),E.now.expense[0],'… mit derselben Zahl');ok(H.F.from==='2026-11'&&H.F.to==='2026-11'&&!H.F.groups.length,'… für genau diesen Monat, ohne Gruppenfilter',JSON.stringify(H.F));
+  await click('#view .kh-top [data-view=dashboard]');ok(!!$('.hm'),'Zurück führt zur Startseite');
+  // figures & charts, and the year in review
+  H.load(FX);await nav('dashboard');await click('.home-more [data-view=numbers]');eq(txt($('#title')),T('Zahlen & Diagramme','Figures & charts'),'Ein Tipp zu „Zahlen & Diagramme“');
+  ok($$('.kpi').length===6&&!!$('#c-cash svg')&&!!$('#c-donut svg')&&!!$('#c-stack svg')&&!!$('#trend table'),'… dort sind alle Kennzahlen und Diagramme');ok($('.nav[data-view=dashboard]').classList.contains('on'),'… unter „Übersicht“');
+  ok($$('#view .delta, #view .badge').every(e=>e.classList.contains('neu')),'Vergleiche und Trends sind neutral – Pfeile zeigen die Richtung');
+  has(txt($('[data-act=preset][data-p=ytd]')),T('Dieses Jahr','This year'),'Zeitraum „Dieses Jahr“ statt „YTD“');has(txt($('#c-cash').closest('.card')),T('Rein und raus','Money in and out'),'Überschrift „Rein und raus“');
+  await click('#view .back [data-view=dashboard]');ok(!!$('.hm'),'Zurück zur Startseite');
+  await click('.hm [data-act=nav][data-view=insights]');await click('.ins[data-ins="year"]');eq(txt($('#title')),T('Zahlen & Diagramme','Figures & charts'),'Jahresrückblick öffnet „Zahlen & Diagramme“');
+  // customise the home screen
+  H.load(FX);await nav('dashboard');await click('[data-act=home-edit]');ov=$('.ov');
+  const row=id=>$(`.hrow[data-id="${id}"]`,ov),box=id=>$('[data-hon]',row(id)),order=()=>$$('.hrow',ov).map(r=>r.dataset.id).join();
+  eq(order(),'month,decide,wealth,kpis,cash,donut,stack,top,trends','„Startseite anpassen“ bietet alle Teile an');ok($$('[data-hon]:checked',ov).map(x=>x.closest('.hrow').dataset.id).join()==='month,decide,wealth','Anfangs sind die drei Blöcke eingeschaltet');clean(ov,'Fenster „Startseite anpassen“');
+  await click(box('cash'));await sleep(30);eq(pieces(),'month,wealth,cash','Ein Diagramm einschalten');ok(!!$('#c-cash svg')&&$('.home>.fbar')&&$('.home>.fbar').nextElementSibling.dataset.piece==='cash','… mit Zeitraum-Filter direkt darüber');
+  for(let i=0;i<4;i++)await click($('[data-hmove="-1"]',row('cash')));await sleep(30);eq(pieces(),'cash,month,wealth','Mit ▲ nach oben schieben');ok($('[data-hmove="-1"]',row('cash')).disabled,'Ganz oben geht es nicht weiter hoch');
+  await click($('[data-hmove="1"]',row('cash')));await sleep(30);eq(pieces(),'month,cash,wealth','Mit ▼ nach unten schieben');
+  for(const id of ['month','decide','wealth','cash'])await click(box(id));await sleep(30);ok(!pieces()&&!!$('#view .home .empty')&&!!$('[data-act=home-edit]'),'Alles ausgeschaltet: Hinweis und Knopf zum Anpassen bleiben');
+  H.S.entries.push(q('sth3',5));H.render();await sleep(20);ok(!!txt($('#qbar')),'Ist der Entscheidungsblock aus, erscheint der Hinweis oben auch auf der Startseite');H.S.entries.pop();
+  for(const id of ['kpis','cash','donut','stack','top','trends'])await click(box(id));await sleep(60);
+  ok(pieces()==='kpis,cash,donut,stack,top,trends'.split(',').sort((a,b)=>order().split(',').indexOf(a)-order().split(',').indexOf(b)).join()&&$$('.kpi').length===6&&!!$('#c-donut svg')&&!!$('#c-stack svg')&&!!$('#trend table')&&$$('.home>.fbar').length===1,'Alle Zahlen und Diagramme lassen sich auf die Startseite legen',pieces());
+  await click($$('.mf .btn',ov)[1]);ok(!$('.ov'),'„Fertig“ schließt das Fenster');await nav('wealth');await nav('dashboard');ok(!!$('#trend table'),'Die eigene Startseite bleibt erhalten');clean(document.body,'Eigene Startseite mit Diagrammen');
+  await click('[data-act=home-edit]');ov=$('.ov');await click($$('.mf .btn',ov)[0]);await sleep(30);eq(pieces(),'month,wealth','„Standard wiederherstellen“');ov.remove();
+  // plain words and the "?" explanations
+  const CM=f.catMap();eq(CM.get('_xfer').name,T('Zwischen eigenen Konten','Between own accounts'),'Alltagswort statt „Umbuchung“');eq(CM.get('_unk_o').name,T('Was ist das? · Ausgang','What is this? · money out'),'Alltagswort statt „Noch nicht zugeordnet“');
+  [['month','Kommt nicht jeden Monat','Not every month'],['quarter','Kommt nicht jedes Quartal','Not every quarter'],['year','Kommt nicht jedes Jahr','Not every year']].forEach(([g,de,en])=>{const d=document.createElement('div');d.innerHTML=f.trendBadge({irr:true,nz:1,n:8},true,g);eq(txt($('.badge',d)),T(de,en),`Unregelmäßig (${g}): „${de}“`);ok(!!$('[data-help=irr]',d),`… mit „?“ (${g})`)});
+  ok($$('.hm .help').map(e=>e.dataset.help).join()==='left,cmp','Startseite: „?“ bei „Übrig“ und beim Vergleich');
+  await click('.hm .help[data-help=cmp]');ov=$('.ov');has(txt(ov),T('Vorperiode','previous period'),'„?“ öffnet die Erklärung mit dem Fachwort');clean(ov,'Erklärung zum Vergleich');await click('.ov .mf .btn');ok(!$('.ov'),'Erklärung lässt sich schließen');
+  const TERM={xfer:['Umbuchung','transfer'],irr:['unregelmäßig','irregular'],unk:['nicht zugeordnet','not assigned'],cmp:['Vorperiode','previous period'],left:['Übrig =','Left over ='],flow:['Cashflow','cash flow'],sec:['Trading','trading'],debt:['Verschuldungsgrad','debt ratio']};
+  eq(f.helpKeys().sort().join(),Object.keys(TERM).sort().join(),'Alle Erklärungen werden geprüft');
+  for(const [k,t] of Object.entries(TERM)){f.helpModal(k);ov=$$('.ov').pop();has(txt(ov),T(t[0],t[1]),`Erklärung „${k}“ nennt das Fachwort`);clean(ov,`Erklärung „${k}“`);ov.remove()}
+  await nav('wealth');ok(!!$('.help[data-help=debt]'),'Vermögen: „?“ beim Schulden-Anteil');
+  await click('.nav[data-view=dashboard]');await click('.home-more [data-view=numbers]');ok(!!$('.help[data-help=flow]'),'„?“ bei „Rein und raus“');await click('button.kpi[data-k="trading"]');await waitFor('#kpi-val');ok(!!$('.help[data-help=sec]'),'Detailseite Wertpapiere: „?“');
+  await nav('entries');await click($('[data-act=edit]'));await waitFor('.ov #m-amt');ok(!!$('.ov .help[data-help=xfer]'),'Eintrag bearbeiten: „?“ bei „Zwischen eigenen Konten“');await click('.ov .help[data-help=xfer]');ok($$('.ov').length===2,'Die Erklärung öffnet sich über dem Fenster');$$('.ov').forEach(o=>o.remove());
+  // colours: red only where something needs attention
+  const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim().toLowerCase();
+  eq(css('--exp'),TH==='dark'?'#fb923c':'#c2410c','Ausgaben in ruhigem Orange');eq(css('--alert'),TH==='dark'?'#fb7185':'#be123c','Rot nur für Dinge, die Aufmerksamkeit brauchen');
+  await nav('data');{const c=$('#checked-card');has(txt(c),T('Berechnungen geprüft (Version 1.5)','Calculations checked (version 1.5)'),'Einstellungen: „Berechnungen geprüft“ mit Version');const d=c&&$('details',c);ok(d&&!d.open&&txt($('summary',d))===T('Für Fachleute','For experts'),'Der Selbsttest liegt eingeklappt unter „Für Fachleute“')}
+  H.load(FX);await sleep(20)});
+
  await section('Steuern',async()=>{
   const D=JSON.parse(JSON.stringify(FX)),E=(id,date,cat,amount,note)=>D.entries.push({id,date,catId:cat,amount,note});
   D.categories.push({id:'c_kb',name:'Kinderbetreuung',group:'Kinder',person:'Kind 1',type:'expense'},{id:'c_hs',name:'Haus & Garten',group:'Wohnen',person:'Familie',type:'expense'},{id:'c_pa',name:'Patenschaft',group:'Freizeit',person:'Familie',type:'expense'});
@@ -498,7 +609,8 @@ async function run(){
 
  await section('Analyse',async()=>{
   await nav('analytics');await preset('12m');H.setDrill('t:expense');await sleep(30);
-  const st=()=>{const o={};$$('#dstats .st').forEach(s=>o[txt($('.k',s))]={v:txt($('.v',s)),s:txt($('.s',s))});return o};
+  const noHelp=el=>{if(!el)return'';const c=el.cloneNode(true);$$('.help',c).forEach(h=>h.remove());return txt(c)};
+  const st=()=>{const o={};$$('#dstats .st').forEach(s=>o[txt($('.k',s))]={v:noHelp($('.v',s)),s:txt($('.s',s))});return o};
   const chk=(E,lbl)=>{const s=st();Object.entries(E.stats).forEach(([k,e])=>{const a=s[k];if(Array.isArray(e)){eq(a&&a.v,e[0],`${lbl}: ${k}`);eq(a&&a.s,e[1],`${lbl}: ${k} (Monat/Vergleich)`)}else eq(a&&a.v,e,`${lbl}: ${k}`)})};
   const lines=(E,lbl)=>{const ds=$('#c-drill svg'),A=axis(ds,lbl+': Achse');if(!A)return;const bar=$('#c-drill rect.bar');cmpSeries(bars(ds,A,bar?bar.getAttribute('fill'):''),E.values,A,lbl+': Balken passen zu den Zahlen');
    const av=$$('path',ds).find(p=>p.getAttribute('stroke')==='#94a3b8'),tr=$$('path',ds).find(p=>p.getAttribute('stroke')==='#7c8cff'&&p.getAttribute('stroke-dasharray')==='2 4');
@@ -534,13 +646,13 @@ async function run(){
   if(ne){await click(`[data-act=edit][data-id="${ne.id}"]`);$('#m-amt').value='20,00';await click('.ov .mf .btn.pri');has(foot(),T('Ausgaben ','Expenses ')+X.octList.expensePlus20,'Bearbeiteter Betrag (20,00 €) wird übernommen');
    await click(`[data-act=del][data-id="${ne.id}"]`);ok(rows().length===X.octList.count&&!H.S.entries.some(e=>e.id===ne.id),'Löschen entfernt den Eintrag');has(foot(),T('Ausgaben ','Expenses ')+X.octList.expense,'Summe nach dem Löschen wieder wie vorher');
    const ub=$$('#toasts .toast button').pop();if(ub){await click(ub);ok(H.S.entries.some(e=>e.id===ne.id),'„Rückgängig“ holt den gelöschten Eintrag zurück');await click(`[data-act=del][data-id="${ne.id}"]`)}else ok(false,'„Rückgängig“ wird angeboten')}
-  await preset('12m');H.setF({groups:['Wohnen']});await nav('dashboard');const k=kpis().find(x=>x.label===T('Ausgaben','Expenses'));eq(k&&k.val,X.wohnenExpense,'Filter „nur Gruppe Wohnen“: Ausgaben');H.setF({groups:[]});
+  await toNumbers();await preset('12m');H.setF({groups:['Wohnen']});await toNumbers();const k=kpis().find(x=>x.label===T('Ausgaben','Expenses'));eq(k&&k.val,X.wohnenExpense,'Filter „nur Gruppe Wohnen“: Ausgaben');H.setF({groups:[]});
  });
 
  await section('Vermögen & Kredit',async()=>{
   await nav('wealth');const K=kpis();
   eq((K.find(x=>x.label===T('Nettovermögen','Net worth'))||{}).val,X.wealth.kpi[T('Nettovermögen','Net worth')][0],'Nettovermögen heute');eq((K.find(x=>x.label===T('Nettovermögen','Net worth'))||{}).delta,X.wealth.kpi[T('Nettovermögen','Net worth')][1],'Nettovermögen: Veränderung in 12 Monaten');
-  [T('Vermögen','Assets'),T('Schulden','Debts'),T('Verschuldungsgrad','Debt ratio')].forEach(l=>eq((K.find(x=>x.label===l)||{}).val,X.wealth.kpi[l],`Kachel „${l}“`));
+  [T('Vermögen','Assets'),T('Schulden','Debts'),T('Schulden-Anteil','Share of debt')].forEach(l=>eq((K.find(x=>x.label===l)||{}).val,X.wealth.kpi[l],`Kachel „${l}“`));
   const tr=$$('table.wt tbody tr');const row=n=>tr.find(r=>txt($('b',r.cells[0]))===n);
   Object.entries(X.wealth.accounts).forEach(([n,v])=>{const r=row(n);eq(r&&txt($('b',r.cells[2])),v,`Kontostand heute „${n}“`);has(r&&txt(r.cells[0]),X.wealth.moves[n]+T(' Buchungen',' transactions'),`„${n}“: Anzahl Buchungen`)});
   Object.entries(X.wealth.assets).forEach(([n,v])=>{const r=row(n);eq(r&&txt($('b',r.cells[2])),v,`Wert „${n}“`)});
@@ -607,13 +719,13 @@ async function run(){
   const n0=H.S.entries.length;H.fn.handleCsv(new File([csv],'Umsaetze_Test.csv',{type:'text/csv'}));const ov=await waitFor('.mdl.wide');await sleep(30);
   has(txt($('.imp-head',ov)),T('4 Buchungen','4 transactions'),'Import: 4 gebuchte Umsätze erkannt');has(txt(ov),T('1 vorgemerkte Kartenzahlung','1 pending card payment'),'Import: vorgemerkte Kartenzahlung wird ausgelassen');
   ok($('#imp-acct',ov).value==='a_giro','Import: Girokonto an der IBAN erkannt',$('#imp-acct',ov).value);
-  const fb=()=>txt($('#imp-f',ov));has(fb(),T('Ohne Kategorie · 1','Needs category · 1'),'Import: nur 1 Umsatz ohne Kategorie');has(fb(),T('Umbuchungen · 1','Skipped · 1'),'Import: Umbuchung automatisch erkannt');
+  const fb=()=>txt($('#imp-f',ov));has(fb(),T('Ohne Kategorie · 1','Needs category · 1'),'Import: nur 1 Umsatz ohne Kategorie');has(fb(),T('Eigene Konten · 1','Own accounts · 1'),'Import: Umbuchung automatisch erkannt');
   const row=t=>$$('.imp-row',ov).find(r=>txt(r).includes(t));await click('[data-impf="all"]');
   ok(row('REWE')&&$('select',row('REWE')).value==='c_le','Import: REWE → Lebensmittel vorgeschlagen');ok(row('ARAL')&&$('select',row('ARAL')).value==='c_ta','Import: ARAL → Tanken vorgeschlagen');
   setVal($('select',row('Telekom')),'c_tv');await sleep(30);has(fb(),T('Ohne Kategorie · 0','Needs category · 0'),'Import: nach der Zuordnung hat jeder Umsatz eine Kategorie');
   has(txt($('.mf .btn.pri',ov)),T('3 Einträge importieren','Import 3 entries'),'Import-Knopf nennt die richtige Anzahl');
   await click($('.mf .btn.pri',ov));await sleep(60);
-  ok(H.S.entries.length===n0+4,'Import: 3 Einträge + 1 Umbuchung gespeichert',`${H.S.entries.length-n0} neu`);has(lastToast(),T('3 Einträge importiert · 1 Umbuchung','3 entries imported · 1 transfer'),'Import: Bestätigung');
+  ok(H.S.entries.length===n0+4,'Import: 3 Einträge + 1 Umbuchung gespeichert',`${H.S.entries.length-n0} neu`);has(lastToast(),T('3 Einträge importiert · 1 zwischen eigenen Konten','3 entries imported · 1 between own accounts'),'Import: Bestätigung');
   ok(H.S.rules.some(r=>r.match.includes('telekom')&&r.cat==='c_tv'),'Import: aus der Korrektur wurde eine Regel gelernt');
   await nav('wealth');const r=$$('table.wt tbody tr').find(r=>txt($('b',r.cells[0]))==='Girokonto');eq(r&&txt($('b',r.cells[2])),X.afterImport,'Kontostand Girokonto nach dem Import');
   H.fn.handleCsv(new File([csv],'Umsaetze_Test.csv',{type:'text/csv'}));const ov2=await waitFor('.mdl.wide');await sleep(30);
@@ -632,7 +744,7 @@ async function run(){
   if(bk){const n=bk.entries.length;let dt=null;try{dt=new DataTransfer();dt.items.add(new File([b.text],'sicherung.json',{type:'application/json'}))}catch(e){dt=null}
    if(dt){H.load(Object.assign({},FX,{entries:[],accounts:[],assets:[],loans:[]}));await nav('data');const fi=$('#file');fi.files=dt.files;fi.dispatchEvent(new Event('change',{bubbles:true}));const cf=await waitFor('.ov .btn.danger');await click(cf);await sleep(60);
     ok(H.S.entries.length===n&&H.S.accounts.length===2&&H.S.loans.length===1,'Wiederherstellen aus der Sicherung bringt alles zurück',`${H.S.entries.length} Buchungen`);
-    await nav('dashboard');const k=kpis().find(x=>x.label===T('Einnahmen','Income'));eq(k&&k.val,X.p12.kpi[T('Einnahmen','Income')][0],'Nach dem Wiederherstellen stimmen die Zahlen wieder')}
+    await toNumbers();const k=kpis().find(x=>x.label===T('Einnahmen','Income'));eq(k&&k.val,X.p12.kpi[T('Einnahmen','Income')][0],'Nach dem Wiederherstellen stimmen die Zahlen wieder')}
    else R.push({g:G,name:'Wiederherstellen (in diesem Browser nicht automatisch prüfbar)',ok:true,skip:true,detail:''})}
   H.load(FX);
  });

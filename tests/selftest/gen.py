@@ -147,7 +147,7 @@ def covered(pm):
     return have == len(pm), have, first
 def nocmp(pm):
     ok, have, first = covered(pm)
-    return T(f'Kein Vergleich: Ihre Daten beginnen erst {mlabel(first, True)} – die Vorperiode hat nur für {have} von {len(pm)} Monaten Daten.', f'No comparison: your data starts in {mlabel(first, True)}, so the period before has data for only {have} of {len(pm)} months.') if have else T('Kein Vergleich: Für die Vorperiode gibt es noch keine Daten.', 'No comparison: there is no data yet for the period before.')
+    return T(f'Kein Vergleich: Ihre Daten beginnen erst {mlabel(first, True)} – der Zeitraum davor hat nur für {have} von {len(pm)} Monaten Daten.', f'No comparison: your data starts in {mlabel(first, True)}, so the period before has data for only {have} of {len(pm)} months.') if have else T('Kein Vergleich: Für die Vorperiode gibt es noch keine Daten.', 'No comparison: there is no data yet for the period before.')
 def trend(vals, months):
     v = [float(x) for x in done(vals, months)]; partial = len(v) < len(vals); n = len(v)
     if n < 3: return None
@@ -161,10 +161,9 @@ def trend(vals, months):
     return {'pct': pct, 'dir': 'up' if pct > 2 else 'down' if pct < -2 else 'flat', 'partial': partial, 'slope': s, 'b0': b0}
 def badge(t, good_up):
     if not t: return {'text': T('zu wenig Daten', 'not enough data'), 'cls': 'neu'}
-    if t.get('irr'): return {'text': T('Unregelmäßig', 'Irregular') + ('*' if t['partial'] else ''), 'cls': 'neu'}
+    if t.get('irr'): return {'text': T('Kommt nicht jeden Monat', 'Not every month') + ('*' if t['partial'] else ''), 'cls': 'neu'}
     lbl = {'up': T('Steigend', 'Rising'), 'down': T('Fallend', 'Falling'), 'flat': T('Stabil', 'Stable')}[t['dir']]; ar = {'up': '↗', 'down': '↘', 'flat': '→'}[t['dir']]
-    cls = 'neu' if t['dir'] == 'flat' else ('good' if (t['dir'] == 'up') == good_up else 'bad')
-    return {'text': f"{ar} {lbl} {'+' if t['pct'] > 0 else ''}{nf1(t['pct'])}%/{T('Mon.', 'mo')}{'*' if t['partial'] else ''}", 'cls': cls}
+    return {'text': f"{ar} {lbl} {'+' if t['pct'] > 0 else ''}{nf1(t['pct'])}%/{T('Mon.', 'mo')}{'*' if t['partial'] else ''}", 'cls': 'neu'}
 def delta(cur, prev, good_up, pp=False):
     if prev is None: return '–'
     cur, prev = float(cur), float(prev)
@@ -191,7 +190,7 @@ def build():
       T('Einnahmen', 'Income'): [money(A['tot']['income']), dl(A['tot']['income'], P['tot']['income'], True)],
       T('Ausgaben', 'Expenses'): [money(A['tot']['expense']), dl(A['tot']['expense'], P['tot']['expense'], False)],
       T('Sparen', 'Savings'): [money(A['tot']['savings']), dl(A['tot']['savings'], P['tot']['savings'], True)],
-      T('Trading (netto)', 'Trading (net)'): [money(A['tot']['trading']), dl(A['tot']['trading'], P['tot']['trading'], True)],
+      T('Wertpapiere (netto)', 'Securities (net)'): [money(A['tot']['trading']), dl(A['tot']['trading'], P['tot']['trading'], True)],
       T('Übrig', 'Left over'): [money(A['tot']['cash']), dl(A['tot']['cash'], P['tot']['cash'], True)],
       T('Sparquote', 'Savings rate'): [nf1(A['tot']['rate']) + ' %', dl(A['tot']['rate'] or 0, P['tot']['rate'], True, True)]}
     X['p12'] = {'months': M12, 'label': f'{mlabel(M12[0], True)} – {mlabel(M12[-1], True)} · ' + T('12 Monate', '12 months'),
@@ -215,6 +214,19 @@ def build():
     top = sorted([(c, sum(A['cat'][c].values(), D(0))) for c in A['cat'] if CT[c][4] == 'expense'], key=lambda x: -x[1])[:8]
     X['p12']['top'] = [{'name': CT[c][1], 'total': money(v), 'avg': money(avgm([A['cat'][c][m] for m in M12], M12))} for c, v in top if v > 0]
 
+    # home screen: the newest month with data (income, expenses, left over, saved, securities) compared with the month before
+    MN = ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember']
+    ME = ['January','February','March','April','May','June','July','August','September','October','November','December']
+    mname = lambda k: (ME if LANG == 'en' else MN)[int(k[5:7]) - 1]
+    def home(m):
+        pm, cut = prevcut([m], 1); Am, Pm = agg([m]), agg(pm, cut=cut)
+        f = lambda k, up: [money(Am['tot'][k]), delta(Am['tot'][k], Pm['tot'][k], up)]
+        cmp = T(f'im Vergleich zum {mname(pm[0])}', f'compared with {mname(pm[0])}') + (T(f' (bis {dmy(cut[1])})', f' (up to {dmy(cut[1])})') if cut else '')
+        return {'m': m, 'title': f'{mname(m)} {m[:4]}' + (T(' · läuft noch', ' · in progress') if m == CUR else ''), 'income': f('income', True), 'expense': f('expense', False), 'cash': f('cash', True),
+                'savings': money(Am['tot']['savings']), 'trading': money(Am['tot']['trading']) if Am['tot']['trading'] else '', 'cmp': cmp}
+    X['home'] = {'now': home(CUR), 'oct': home('2026-10'), 'jul': home('2026-07')}
+    assert X['home']['jul']['trading'] and not X['home']['now']['trading']
+
     # analytics: drill-downs
     def drill(months, pick, good_up, L=None, sub=None):
         A = agg(months); v = pick(A); tot = sum(v, D(0)); vf = [float(x) for x in v]
@@ -227,7 +239,7 @@ def build():
               T('Höchster Wert', 'Highest'): [money(v[mx]), tl(mx)], T('Niedrigster Wert', 'Lowest'): [money(v[mn]), tl(mn)], 'Trend': badge(t, good_up)['text']}
         if L:
             pm, cut = prevcut(months, L); key = 'income' if good_up else 'expense'; pv = agg(pm, cut=cut)['tot'][key]
-            st[T('Vorperiode', 'Previous period')] = [money(pv), delta(tot, pv, good_up) + (T(' · bis ', ' · up to ') + dmy(cut[1]) if cut else '')]
+            st[T('Zeitraum davor', 'Period before')] = [money(pv), delta(tot, pv, good_up) + (T(' · bis ', ' · up to ') + dmy(cut[1]) if cut else '')]
         out = {'values': vf, 'avg': avg, 'nd': len(dn), 'stats': st, 'trendLine': bool(t and not t.get('irr'))}
         if out['trendLine']: out['trendStart'] = t['b0']; out['trendEnd'] = t['b0'] + t['slope'] * (len(months) - 1)
         return out
@@ -342,7 +354,7 @@ def build():
         return {'assets': assets, 'debts': debts, 'net': assets - debts}
     now = networth(TODAY); ago = networth('2025-11-15'); ch = now['net'] - ago['net']
     X['wealth'] = {'kpi': {T('Nettovermögen', 'Net worth'): [money(now['net']), ('▲ ' if ch >= 0 else '▼ ') + money(abs(ch))], T('Vermögen', 'Assets'): money(now['assets']), T('Schulden', 'Debts'): money(now['debts']),
-                   T('Verschuldungsgrad', 'Debt ratio'): nf1(now['debts'] / now['assets'] * 100) + ' %'},
+                   T('Schulden-Anteil', 'Share of debt'): nf1(now['debts'] / now['assets'] * 100) + ' %'},
                    'accounts': {a['name']: money2(acct_bal(a, TODAY)) for a in ACCOUNTS},
                    'moves': {a['name']: len(MOVES.get(a['id'], [])) for a in ACCOUNTS}}
     nwm = mrange('2024-01', CUR)
@@ -470,6 +482,10 @@ def build():
     INS['next30'] = [T(f'Nächste 30 Tage: etwa {money(eos)} regelmäßige Zahlungen, {money(eis)} regelmäßige Eingänge', f'Next 30 days: about {money(eos)} regular payments, {money(eis)} regular income'), T(f'Heute {money(gb)} auf ', f'Today {money(gb)} on ') + ', '.join(a['name'] for a in gacc)]
     INS['nw'] = [T(f"Nettovermögen {'+' if ch >= 0 else '−'}{money(abs(ch))} in 12 Monaten", f"Net worth {'+' if ch >= 0 else '−'}{money(abs(ch))} in 12 months")]
     X['ins'] = INS
+    loss = sum((D(e[2]) for e in E if e[0][:4] == CUR[:4] and e[1] != XFER and CT[e[1]][4] == 'tradingLoss'), D(0))
+    impact = {'chg': sum((abs(r['chg'][1] - r['chg'][0]) * r['f'] for r in CH), D(0)), 'review': abs(ex - ae), 'verlust': loss}
+    assert len(set(impact.values())) == 3 and min(impact.values()) > 0, impact
+    X['homeTop'] = sorted(impact, key=lambda k: -impact[k])
     X['insKids'] = {p: money(sum((D(e[2]) for e in E if CT.get(e[1], ('',) * 5)[4] == 'expense' and CT[e[1]][3] == p and em(e) in ytd), D(0))) for p in ['Kind 1']}
 
     # ---------- repayment plan import (made-up plans; the real ones never leave the user's device) ----------
