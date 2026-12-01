@@ -5,7 +5,7 @@ These files build the app's self-test (`selftest.js` in the repo root) and run i
 | File | What it does |
 |---|---|
 | `selftest/gen.py` | Made-up test household plus the expected results, calculated independently of the app in Python (exact decimal maths, loans to the cent). Writes `selftest/data.json`. |
-| `selftest/selftest.src.js` | The self-test itself (what runs under Settings → Selbsttest). Contains the placeholder `/*DATA*/null`, which is replaced by `data.json`. |
+| `selftest/selftest.src.js` | The self-test itself (what runs under Settings → Für Fachleute → Selbsttest starten). Contains the placeholder `/*DATA*/null`, which is replaced by `data.json`. |
 | `selftest/make.py` | Puts `selftest.src.js` and `data.json` together into `selftest.js`. |
 | `selftest-run.js` | Opens the app in Chromium (desktop and iPhone size), runs the self-test and prints the result. |
 
@@ -56,7 +56,8 @@ After a change to the app or to `selftest.js`, two values in `index.html` must m
 Expected output (about 30 seconds each):
 
 ```
-[desktop] 2307/2307 passed, 0 failed in 31.1 s
+[desktop] settings button present: true | tucked away under "For experts": true
+[desktop] 2962/2962 passed, 0 failed in 43.3 s
 [desktop] own data unchanged after test & back: true | back in app: true | page errors: none
 [desktop] stranger opening ?selftest=1 stays locked: true
 ```
