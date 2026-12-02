@@ -549,6 +549,25 @@ def build():
       'rows': [[r['m'], str(r['int']), str(r['pr']), str(r['sp']), '0', str(r['bal'])] for r in B_rows]}
     assert diffB > 0
     X['planYearly'] = {'file': 'Baukredit-A_Jahresuebersicht.csv', 'csv': 'Jahr;Sollzinsen;Tilgung;Kapitalstand Jahresende\r\n2025;5000,00;4000,00;176000,00'}
+    # ---------- first import: a made-up statement over 3 months -> regular payments, guesses, the newest month ----------
+    FI = []   # (date, booking type, text, signed amount)
+    for m, rewe, apo in [('2026-08', '61.20', '12.50'), ('2026-09', '88.75', '33.10'), ('2026-10', '47.10', '8.00')]:
+        FI += [(f'{m}-04', 'Lastschrift', 'Telekom Deutschland GmbH Festnetz', '-44.95'), (f'{m}-15', 'Lastschrift', 'Stadtwerke Teststadt Abschlag', '-98.00'),
+               (f'{m}-05', 'Dauerauftrag', 'Musikschule Klang Unterricht', '-42.00'), (f'{m}-28', 'Gutschrift', 'Testfirma GmbH Gehalt', '3000.00'),
+               (f'{m}-02', 'Umbuchung', 'Übertrag auf Tagesgeld', '-200.00'), (f'{m}-10', 'Kartenzahlung', 'REWE Markt Teststadt', '-' + rewe),
+               (f'{m}-21', 'Lastschrift', 'Stadtapotheke Teststadt', '-' + apo)]
+    FI += [('2026-09-12', 'Lastschrift', 'Fitnessstudio Aktiv Beitrag', '-29.90'), ('2026-10-12', 'Lastschrift', 'Fitnessstudio Aktiv Beitrag', '-29.90'),
+           ('2026-10-20', 'Lastschrift', 'Netflix International', '-13.99'), ('2026-10-01', 'Lastschrift', 'HUK Kfz-Versicherung', '-172.40')]
+    csv = ['Buchungstag;Wertstellung;Umsatzart;Buchungstext;Betrag;Währung;IBAN Kontoinhaber;Kategorie'] + [f'{dmy(d)};{dmy(d)};{k};{t};{a.replace(".", ",")};EUR;{IBAN_G};' for d, k, t, a in FI]
+    reg = [('Telekom Deutschland GmbH', D('44.95')), ('Stadtwerke Teststadt', D('98.00')), ('Musikschule Klang', D('42.00'))]   # 3 times, same amount, monthly
+    lik = [('Fitnessstudio Aktiv', D('29.90'), 2)]   # twice, a month apart: probably monthly
+    octo = [(D(a)) for d, k, t, a in FI if d[:7] == '2026-10' and k != 'Umbuchung']
+    inc = sum((a for a in octo if a > 0), D(0)); out = -sum((a for a in octo if a < 0), D(0))
+    X['first'] = {'csv': '\r\n'.join(csv), 'rows': len(FI), 'reg': [n for n, _ in reg], 'regY': money(sum((a * 12 for _, a in reg), D(0))),
+                  'lik': [[n, money2(a), T(f'{n_}×', f'{n_}×')] for n, a, n_ in lik], 'likY': money(sum((a * 12 for _, a, _n in lik), D(0))),
+                  'notLik': ['Netflix', 'HUK', 'Stadtapotheke', 'REWE', 'Tagesgeld'],
+                  'month': f"{T('Oktober', 'October')} 2026", 'inc': money(inc), 'exp': money(out), 'sav': money(0), 'cash': money(inc - out),
+                  'recIns': T(f'2 regelmäßige Zahlungen: {money(D("44.95") + D("98.00"))} pro Monat', f'2 regular payments: {money(D("44.95") + D("98.00"))} per month')}
     X['counts'] = {'entries': len(E), 'categories': len(CATS), 'sumAmount': str(sum((D(e[2]) for e in E), D(0)))}
     return X
 
