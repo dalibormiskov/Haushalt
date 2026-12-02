@@ -3,6 +3,9 @@
 A private household-finance app that runs in the browser (Mac, iPhone, any device) and keeps its data in **your own Google Drive**. It only opens for the Google accounts you allow. Everyone else sees a sign-in screen and can't get past it.
 
 - German and English (switch in Settings or on the sign-in screen)
+- **Try it first** (Erst ausprobieren), on the sign-in screen and in Settings, without a Google account: *see an example family* (two years of made-up data that always end recently, with a loan, observations and open decisions) or *start from scratch* (the setup below, then an example bank statement of one or twelve months). The example runs in its own storage area on the device, sends nothing anywhere and has Google Drive, family sharing, backups, receipts and own files switched off. *Leave the example* deletes it; your own data is never read or changed.
+- **Short setup for a new household** (after "Start a new household"): who lives in the household (first names replace "Ich", "Partner", "Kind 1/2" in the starter categories; categories of people who don't exist are left out, more children get their own), and whether to use the areas *Wealth & loans* and *Tax helper*. Every step can be skipped. Settings → *Areas* switches the areas on or off later and marks the children; this applies to the whole household (stored in the Drive file). Switched-off areas are hidden, their data is kept.
+- **What we found** after the first bank import: regular payments (same payee and amount at least 3 times, also payees not assigned yet) with their total per year; separately, as a marked guess, direct debits and standing orders seen only once or twice ("if monthly / quarterly / yearly", only when the import shows the rhythm); and the newest month's figures.
 - Income, expenses, savings and trading in separate categories, grouped for the overview
 - Filters by month, quarter, year or several years; group and person filters
 - Trends, heatmap, year-over-year comparison, drill-down per category
@@ -25,7 +28,7 @@ Settings shows *Calculations checked (version …)*: each version is checked wit
 
 - It runs only on a device where the app is already unlocked, uses its own storage slot and a fixed date (15.11.2026), sends nothing to the internet and does not change your own data.
 - Last section, *Your loans (read only)*: reads the loans saved on the device (without changing them) and recalculates each one with a second, independent calculation, to the cent, including today's remaining debt. For an imported bank plan it also checks that the bank's figures add up and follow the same formula (balance × rate ÷ 12). A loan entered by hand is put side by side with the matching bank plan (or with several plans, if it was entered as their total): rate, payment, start, balance at the start of the plan, special repayments, month-by-month figures with the first differing month and the reason, remaining debt today and at the end of the fixed-rate period, and a warning if the same debt is counted twice. These are notes, not failed checks. The report then contains your loan figures, so only share it on purpose.
-- The test file is `selftest.js`. Upload it together with `index.html`.
+- The test file is `selftest.js`. Upload it together with `index.html` and `demo.js` (the example household).
 
 ## Where is my data?
 
@@ -34,6 +37,7 @@ Settings shows *Calculations checked (version …)*: each version is checked wit
 - **Shared household:** the file stays in the owner's Drive and is shared with family members through normal Google Drive sharing.
 - **Receipts** are separate files in the Drive of the person who added them (folder “Nestfolio – Belege <year>”, created by the app and shared read-only with the family). The household file only stores a link to them. Because of the narrow `drive.file` permission, the app can download only the receipts you added yourself; your partner's receipts appear in your tax package as links.
 - **Receipt folders follow the household:** inviting someone also gives them your receipt folders; removing someone also takes your folders away from them. The folders of other members follow the next time those members open the app signed in. The app only takes back access it manages itself – people you shared a folder with by hand in Google Drive (for example your tax adviser) keep it. Anyone removed before this behaviour existed may still have access: check the folders in Google Drive.
+- **The example household** (`demo.js`) is invented; it lives in its own storage area only while you look at it.
 - **Not in this repository.** This repository only contains the app's code. It holds no financial data and no personal names.
 
 ## Setup (one time)

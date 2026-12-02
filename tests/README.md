@@ -7,7 +7,8 @@ These files build the app's self-test (`selftest.js` in the repo root) and run i
 | `selftest/gen.py` | Made-up test household plus the expected results, calculated independently of the app in Python (exact decimal maths, loans to the cent). Writes `selftest/data.json`. |
 | `selftest/selftest.src.js` | The self-test itself (what runs under Settings → Für Fachleute → Selbsttest starten). Contains the placeholder `/*DATA*/null`, which is replaced by `data.json`. |
 | `selftest/make.py` | Puts `selftest.src.js` and `data.json` together into `selftest.js`. |
-| `selftest-run.js` | Opens the app in Chromium (desktop and iPhone size), runs the self-test and prints the result. |
+| `selftest-run.js` | Opens the app in Chromium (desktop and iPhone size), runs the self-test, then walks through "Erst ausprobieren" (example family and empty start) and prints the result. |
+| `demo/make_demo.py` | The made-up example household and its example bank statements. Writes `demo.js` in the repo root and `demo/expected.json` (figures the runner compares). |
 
 All test data is invented. No real names, accounts or loan figures belong in this folder, because the repo is public.
 
@@ -28,6 +29,7 @@ All test data is invented. No real names, accounts or loan figures belong in thi
 Run this from the repo root:
 
 ```
+python3 tests/demo/make_demo.py
 python3 tests/selftest/gen.py
 python3 tests/selftest/make.py
 ```
@@ -38,7 +40,7 @@ python3 tests/selftest/make.py
 
 Upload `selftest.js` together with the matching `index.html`: the self-test checks the app version it was built for.
 
-After a change to the app or to `selftest.js`, two values in `index.html` must match, in this order: `ST_VER` (first 10 characters of `shasum -a 256 selftest.js`) and the `sha256-…` fingerprint of the script in the Content-Security-Policy line near the top. If the fingerprint is wrong, the app shows an empty page. `CLAUDE.md` has the command.
+After a change to the app or to `selftest.js`, three values in `index.html` must match, in this order: `DEMO_VER` (first 10 characters of `shasum -a 256 demo.js`), `ST_VER` (the same for `selftest.js`) and the `sha256-…` fingerprint of the script in the Content-Security-Policy line near the top. If the fingerprint is wrong, the app shows an empty page. `CLAUDE.md` has the command.
 
 ## Run the tests
 
@@ -57,9 +59,10 @@ Expected output (about 30 seconds each):
 
 ```
 [desktop] settings button present: true | tucked away under "For experts": true
-[desktop] 2962/2962 passed, 0 failed in 43.3 s
+[desktop] 3202/3202 passed, 0 failed in 46.0 s
 [desktop] own data unchanged after test & back: true | back in app: true | page errors: none
 [desktop] stranger opening ?selftest=1 stays locked: true
+[desktop] example household ("Erst ausprobieren"): ok
 ```
 
 Failed checks are listed with `✗` and the reason. The runner uses a fresh browser with placeholder data, blocks Google sign-in and never touches your real data or Drive.
