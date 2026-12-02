@@ -2,7 +2,7 @@
 <html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-caopmPdNZfntAlg8raMalu59xyhI4cbiFbQirAYL508=' https://accounts.google.com/gsi/client https://apis.google.com https://www.gstatic.com; connect-src 'self' https://www.googleapis.com https://accounts.google.com/gsi/ https://content.googleapis.com https://apis.google.com; frame-src https://accounts.google.com/gsi/ https://docs.google.com https://drive.google.com https://content.googleapis.com; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style https://www.gstatic.com https://fonts.googleapis.com; img-src 'self' data: https://*.googleusercontent.com https://ssl.gstatic.com https://www.gstatic.com; font-src 'self' https://fonts.gstatic.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-E5+2JacU/knBohpVqjTDWIerOVHlVUs8NBanOwVPK60=' https://accounts.google.com/gsi/client https://apis.google.com https://www.gstatic.com; connect-src 'self' https://www.googleapis.com https://accounts.google.com/gsi/ https://content.googleapis.com https://apis.google.com; frame-src https://accounts.google.com/gsi/ https://docs.google.com https://drive.google.com https://content.googleapis.com; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style https://www.gstatic.com https://fonts.googleapis.com; img-src 'self' data: https://*.googleusercontent.com https://ssl.gstatic.com https://www.gstatic.com; font-src 'self' https://fonts.gstatic.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a0e16">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -19,7 +19,7 @@
 [data-theme=dark]{color-scheme:dark}[data-theme=light]{color-scheme:light}
 [data-theme=light]{--bg:#f4f6fb;--bg2:#eceff6;--card:#ffffff;--card2:#f1f4f9;--line:#e2e7f0;--text:#0f172a;--muted:#5b6475;--faint:#646c80;--inc:#047857;--exp:#c2410c;--alert:#be123c;--sav:#6d28d9;--trd:#92400e;--net:#1d4ed8;--acc-t:#4f46e5;--shadow:0 10px 30px rgba(15,23,42,.08)}
 *{box-sizing:border-box}
-html,body{margin:0;min-height:100%;overflow-x:hidden}
+html,body{margin:0;min-height:100%}body{overflow-x:clip}
 body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Inter,system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.4;-webkit-font-smoothing:antialiased}
 body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;background:radial-gradient(900px 520px at 88% -12%,rgba(124,140,255,.16),transparent 60%),radial-gradient(700px 420px at -8% 108%,rgba(52,211,153,.09),transparent 60%)}
 button,input,select{font:inherit;color:inherit}
@@ -326,9 +326,15 @@ button.kpi:hover{border-color:var(--acc);transform:translateY(-1px)}button.kpi:f
 td .help{margin-left:6px}.tt td:last-child{white-space:nowrap}
 @media(min-width:601px){.home .kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .hx{display:flex;align-items:center;gap:8px;margin:-4px 0 10px}details.pro summary{cursor:pointer;font-weight:600;font-size:13.5px;padding:4px 0}
-@media(max-width:600px){.at-home main{padding-top:12px}.at-home .top{margin-bottom:10px;align-items:center;gap:10px}.at-home h1{font-size:23px}.at-home .sub{margin:0}.hm{padding:12px 12px 10px}.hd,.hw{padding:9px 14px}}
+@media(max-width:600px){.at-home main{padding-top:calc(12px + env(safe-area-inset-top))}.at-home .top{margin-bottom:10px;align-items:center;gap:10px}.at-home h1{font-size:23px}.at-home .sub{margin:0}.hm{padding:12px 12px 10px}.hd,.hw{padding:9px 14px}}
 @media(max-width:350px){.hm-fs{gap:5px}.hm-f{padding:6px 5px}.hm-l{font-size:10.5px;gap:0}.hm-l .dot{display:none}}
-.nav[hidden]{display:none!important}body.locked .ov{z-index:100}
+.nav[hidden]{display:none!important}
+#tabbar{display:none;position:fixed;left:0;right:0;bottom:0;z-index:70;grid-template-columns:repeat(var(--n,5),minmax(0,1fr));gap:2px;background:var(--bg2);border-top:1px solid var(--line);padding:4px 6px calc(4px + env(safe-area-inset-bottom))}
+.tab{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;border:0;background:none;color:var(--muted);font:inherit;font-size:10.5px;font-weight:600;padding:6px 2px 5px;border-radius:10px;cursor:pointer}
+.tab svg{width:22px;height:22px;flex:none}.tab span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tab.on{color:var(--acc-t);background:rgba(124,140,255,.13)}
+.mlist{display:grid;gap:6px}.mrow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:13px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg2);color:var(--text);font:inherit;font-size:15px;font-weight:550;cursor:pointer}.mrow svg{width:20px;height:20px;color:var(--muted)}.mrow:hover{border-color:var(--acc)}
+@media(max-width:820px){.side{display:none!important}#tabbar{display:grid}main{padding:calc(16px + env(safe-area-inset-top)) 16px calc(86px + env(safe-area-inset-bottom))}#toasts{bottom:calc(84px + env(safe-area-inset-bottom))}}
+body.locked #tabbar{display:none!important}body.locked .ov{z-index:100}
 .exb{border-color:rgba(124,140,255,.5);background:rgba(124,140,255,.1)}
 .try{display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:14px}
 label.sw{display:flex;gap:10px;align-items:center;margin:8px 0;font-weight:550;font-size:14px;color:var(--text)}
@@ -396,7 +402,7 @@ const DEMO=(()=>{if(ST)return null;try{const q=new URLSearchParams(location.sear
 const DEMO_VER='20c0bdecd0';
 if(DEMO){const F0=window.fetch,own=u=>{try{return new URL(String(u&&u.url||u),location.href).origin===location.origin}catch(e){return false}};window.fetch=(u,...a)=>{if(own(u))return F0.call(window,u,...a);DEMO.net++;return Promise.reject(new Error('example: no network'))};
  const xo=XMLHttpRequest.prototype.open;XMLHttpRequest.prototype.open=function(m,u,...a){if(!own(u)){DEMO.net++;throw new Error('example: no network')}return xo.call(this,m,u,...a)}}
-const ST_VER='30e5036838';
+const ST_VER='9441f051c9';
 if(ST){const D0=Date,t0=D0.now(),fixed=new D0(2026,10,15,10,0,0).getTime();{const d=new D0();ST.realToday=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}window.Date=class extends D0{constructor(...a){super(...(a.length?a:[fixed+(D0.now()-t0)]))}static now(){return fixed+(D0.now()-t0)}};
  window.fetch=()=>{ST.net++;return Promise.reject(new Error('self-test: no network'))};const xo=XMLHttpRequest.prototype.open;XMLHttpRequest.prototype.open=function(){ST.net++;throw new Error('self-test: no network')}}
 /* ---------- basics ---------- */
@@ -431,7 +437,7 @@ const money=v=>eur0.format(Math.round(v)||0);
 const money2=v=>eur2.format(v||0);
 const nf1=new Intl.NumberFormat('de-DE',{maximumFractionDigits:1});
 function short(v){const a=Math.abs(v);if(a>=1e6)return nf1.format(v/1e6)+' M €';if(a>=1000)return nf1.format(v/1000)+'k €';return Math.round(v)+' €'}
-const I={
+const I={more:'<circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/>',
  bank:'<path d="M3 10l9-6 9 6"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8"/><path d="M3 21h18"/>',
  dash:'<rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/>',
  ana:'<path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/>',
@@ -487,6 +493,10 @@ const modOn=k=>prefs()[k]!==false;
 function setPref(o){let p=S.prefs.find(x=>x.id===PREF_ID);if(!p){p={id:PREF_ID};S.prefs.push(p)}Object.assign(p,o);Object.keys(p).forEach(k=>{if(p[k]===undefined)delete p[k]});save()}
 // the children: the household's choice, otherwise what was marked on this device before
 const kidsList=()=>{const p=prefs();return(Array.isArray(p.kids)?p.kids:(Array.isArray(S.ui.kids)?S.ui.kids:[])).filter(k=>personsList().includes(k))};
+// living costs and car: checked by whole months and years (3 robust standard deviations and at least 50 €), never per payment
+const FLAG_K=3,FLAG_MIN=5000,FLAG_HIST=36,FLAG_NEED=12; // spread multiplier · minimum in cents · months looked back · months needed
+const isNm=(x,de)=>x===de||x===CAT_EN[de];
+function flagArea(c){if(!c||c.type!=='expense')return null;if(isNm(c.group,'Auto'))return'car';if(isNm(c.name,'Lebensmittel')||(isNm(c.group,'Lebenshaltung')&&!/^(drogerie|drugstore)/i.test(c.name)))return'food';return null}
 const XFER='_xfer'; // internal category for money moved between your own accounts (not income, not expense)
 const ACC_KINDS=['checking','savings','credit','cash','other'],AST_KINDS=['property','vehicle','depot','pension','gold','cash','other','debt'];
 const nv=(v,min,max)=>{v=+v;return Number.isFinite(v)&&v>=min&&v<=max?Math.round(v*100)/100:null};
@@ -744,9 +754,17 @@ function help(k){return `<button type="button" class="help" data-act="help" data
 function helpModal(k){const h=HELP()[k];if(h)modal(h[0],`<p>${h[1]}</p>`,[{label:'OK',cls:'pri'}])}
 
 /* ---------- shell ---------- */
+/* ---------- menu: one list for the sidebar (computer) and the bottom bar (phone) ---------- */
+const NAVS=()=>[['dashboard','dash',Tx('Overview','Übersicht')],['entries','list',Tx('Entries','Einträge')],['analytics','ana',Tx('Analytics','Analyse')],['wealth','bank',Tx('Wealth','Vermögen')],['categories','tag',Tx('Categories','Kategorien')],['tax','tax',Tx('Taxes','Steuern')],['data','db',Tx('Settings','Einstellungen')]];
+// bottom bar: Overview, Entries, Analytics, then Wealth (or Taxes when Wealth is off); everything else under "More"
+function tabSlots(){const L=NAVS().filter(([k])=>(k!=='wealth'&&k!=='tax')||modOn(k)),main=L.filter(([k])=>['dashboard','entries','analytics'].includes(k)),four=L.find(([k])=>k==='wealth')||L.find(([k])=>k==='tax');if(four)main.push(four);return{main,more:L.filter(x=>!main.includes(x))}}
+function renderTabs(cur){let el=$('#tabbar');if(!el){el=document.createElement('nav');el.id='tabbar';document.body.appendChild(el)}el.setAttribute('aria-label',Tx('Menu','Menü'));const {main,more}=tabSlots(),inMore=more.some(([k])=>k===cur);
+ el.style.setProperty('--n',main.length+1);el.innerHTML=main.map(([k,i,l])=>`<button class="tab${k===cur?' on':''}" data-act="nav" data-view="${k}"${k===cur?' aria-current="page"':''}>${ic(i)}<span>${l}</span></button>`).join('')+`<button class="tab${inMore?' on':''}" data-act="more" aria-haspopup="dialog">${ic('more')}<span>${Tx('More','Mehr')}</span></button>`}
+function moreSheet(){const {more}=tabSlots(),dark=(S.ui.theme||'dark')==='dark';
+ modal(Tx('More','Mehr'),`<div class="mlist">${more.map(([k,i,l])=>`<button class="mrow" data-act="nav" data-view="${k}">${ic(i)}<span>${l}</span></button>`).join('')}<button class="mrow" data-act="theme">${ic(dark?'sun':'moon')}<span>${dark?Tx('Light mode','Helles Design'):Tx('Dark mode','Dunkles Design')}</span></button></div>`,[],ov=>ov.addEventListener('click',e=>{if(e.target.closest('[data-act]'))ov.remove()}))}
 function buildSide(){
  $('#side').innerHTML=`<div class="brand"><div class="logo">${ic('home')}</div><div>${esc(APP_NAME)}<small>${Tx('Family finance','Familienfinanzen')}</small></div></div>
- ${[['dashboard','dash',Tx('Overview','Übersicht')],['analytics','ana',Tx('Analytics','Analyse')],['wealth','bank',Tx('Wealth','Vermögen')],['entries','list',Tx('Entries','Einträge')],['categories','tag',Tx('Categories','Kategorien')],['tax','tax',Tx('Taxes','Steuern')],['data','db',Tx('Settings','Einstellungen')]].map(([v,i,l])=>`<button class="nav" data-act="nav" data-view="${v}">${ic(i)}<span>${l}</span></button>`).join('')}
+ ${NAVS().map(([v,i,l])=>`<button class="nav" data-act="nav" data-view="${v}">${ic(i)}<span>${l}</span></button>`).join('')}
  <div class="spacer"></div><div id="side-status"></div><button class="nav" data-act="theme" id="themeBtn"></button>`;
 }
 function sideStatus(){const real=S.entries.filter(e=>!e.demo).length,demo=S.entries.length-real;const lb=S.meta.lastBackup;
@@ -759,6 +777,7 @@ function render(){
  if(renderLock()){renderSync();return}
  let v=S.ui.view||'dashboard';if(!TITLES()[v]||(v==='wealth'&&!modOn('wealth'))||(v==='tax'&&!modOn('tax')))v=S.ui.view='dashboard';
  $$('.nav[data-view]').forEach(b=>{const k=b.dataset.view;b.hidden=(k==='wealth'||k==='tax')&&!modOn(k)});
+ renderTabs(v==='kpi'||v==='insights'||v==='numbers'||v==='found'?'dashboard':v);
  $$('.nav[data-view]').forEach(b=>b.classList.toggle('on',b.dataset.view===(v==='kpi'||v==='insights'||v==='numbers'||v==='found'?'dashboard':v)));
  if(QS.n&&v!=='decide'&&v!=='found'&&!(v==='dashboard'&&homeOn('decide')&&S.entries.length))$('#qbar').innerHTML+=`<div class="banner qban" role="status"><span>⚠️ ${Tx(`<b>${QS.n}</b> transaction${QS.n>1?'s need':' needs'} your decision`,`<b>${QS.n}</b> Buchung${QS.n>1?'en brauchen':' braucht'} Ihre Entscheidung`)}${QS.u?` <span class="mut">· ${Tx(`${QS.u} × “What is this?”`,`${QS.u} × „Was ist das?“`)}</span>`:''}</span><button class="btn" data-act="nav" data-view="decide">${Tx('Review','Prüfen')}</button></div>`;
  {const T=TITLES()[v];$('#title').textContent=T[0];$('#subtitle').textContent=T[1]}
@@ -1032,13 +1051,39 @@ function insights(){const out=[],today=todayStr(),cur=curM(),CM=catMap(),E=insEn
    text:Tx(`Average of the ${hm.length} months before. Income ${money(i)} (average ${money(ai)}).`,`Durchschnitt der ${hm.length} Monate davor. Einnahmen ${money(i)} (Durchschnitt ${money(ai)}).`)+(dv.length?' '+Tx('Biggest differences: ','Größte Abweichungen: ')+dv.map(x=>`${CM.get(x.id)?CM.get(x.id).name:'?'} ${x.d>0?'+':'−'}${money(Math.abs(x.d))}`).join(', ')+'.':''),link:{act:'kpi',k:'expense'},data:{m:LM,e,ae,pe,dv:dv.map(x=>[x.id,Math.round(x.d*100)/100])}})});
  // 2) unusual: much more than usual in a category, the same charge twice, a new payee with a larger amount
  tryIt(()=>{const from=addDays(today,-45),recent=E.filter(e=>e.date>=from&&e.date<=today),seen=new Set();
-  for(const e of recent){const c=CM.get(e.catId);if(!c||c.type!=='expense'||isUnk(c.id))continue;const a=+e.amount;if(a<50)continue;const prev=E.filter(x=>x.catId===e.catId&&x.date<e.date&&x.date>=addDays(e.date,-365)).map(x=>+x.amount).filter(v=>v>0);if(prev.length<3)continue;const md=median(prev);
+  for(const e of recent){const c=CM.get(e.catId);if(!c||c.type!=='expense'||isUnk(c.id)||flagArea(c))continue;const a=+e.amount;if(a<50)continue;const prev=E.filter(x=>x.catId===e.catId&&x.date<e.date&&x.date>=addDays(e.date,-365)).map(x=>+x.amount).filter(v=>v>0);if(prev.length<3)continue;const md=median(prev);
    if(a>=2*md)add({id:'big:'+e.id,impact:a-md,sig:[a],prio:1,kind:'warn',icon:'🔎',tags:['expense'],title:Tx(`Higher than usual: ${c.name} ${money2(a)} on ${fmtDate(e.date)}`,`Höher als sonst: ${c.name} ${money2(a)} am ${fmtDate(e.date)}`),text:Tx(`Usually around ${money(md)} in this category (the typical amount of the last 12 months). ${entPayee(e)?'Payee: '+entPayee(e)+'.':''}`,`Sonst um ${money(md)} in dieser Kategorie (üblicher Betrag der letzten 12 Monate). ${entPayee(e)?'Empfänger: '+entPayee(e)+'.':''}`),link:{act:'edit',id:e.id},data:{id:e.id,a,md}})}
   const out2=recent.filter(e=>{const c=CM.get(e.catId);return c&&c.type!=='transfer'&&mov(e,CM)<0});
   for(let i=0;i<out2.length;i++)for(let j=i+1;j<out2.length;j++){const a=out2[i],b=out2[j];if(seen.has(a.id)||seen.has(b.id))continue;if(Math.abs(+a.amount-+b.amount)>0.004||!pkey(a)||pkey(a)!==pkey(b)||Math.abs(dayN(a.date)-dayN(b.date))>3||(a.imp&&a.imp===b.imp))continue;
    seen.add(a.id);seen.add(b.id);add({id:'dup:'+a.id,alert:true,impact:Math.abs(+a.amount),sig:[a.id,b.id],prio:1,kind:'warn',icon:'⚠️',tags:['expense','data'],title:Tx(`Charged twice? ${entPayee(a)||CM.get(a.catId).name} ${money2(Math.abs(+a.amount))}`,`Zweimal abgebucht? ${entPayee(a)||CM.get(a.catId).name} ${money2(Math.abs(+a.amount))}`),text:Tx(`Same payee and amount on ${fmtDate(a.date)} and ${fmtDate(b.date)}. That can be right – or a double charge or a double import.`,`Gleicher Empfänger und Betrag am ${fmtDate(a.date)} und ${fmtDate(b.date)}. Das kann stimmen – oder eine doppelte Abbuchung bzw. ein doppelter Import sein.`),link:{act:'esearch',q:entPayee(a)},data:{a:a.id,b:b.id}})}
   const old=new Set(E.filter(e=>e.date<addDays(today,-90)).map(pkey));
-  recent.filter(e=>e.imp&&mov(e,CM)<=-100&&pkey(e)&&!old.has(pkey(e))).slice(0,3).forEach(e=>{const c=CM.get(e.catId);if(!c||c.type==='transfer')return;add({id:'new:'+e.id,impact:Math.abs(mov(e,CM)),sig:[e.id],prio:4,icon:'🆕',tags:['expense'],title:Tx(`New payee: ${entPayee(e)} ${money2(Math.abs(mov(e,CM)))}`,`Neuer Empfänger: ${entPayee(e)} ${money2(Math.abs(mov(e,CM)))}`),text:Tx(`First payment to this payee in your data (${fmtDate(e.date)}, ${c.name}).`,`Erste Zahlung an diesen Empfänger in Ihren Daten (${fmtDate(e.date)}, ${c.name}).`),link:{act:'edit',id:e.id}})})});
+  recent.filter(e=>e.imp&&mov(e,CM)<=-100&&pkey(e)&&!old.has(pkey(e))&&!flagArea(CM.get(e.catId))).slice(0,3).forEach(e=>{const c=CM.get(e.catId);if(!c||c.type==='transfer')return;add({id:'new:'+e.id,impact:Math.abs(mov(e,CM)),sig:[e.id],prio:4,icon:'🆕',tags:['expense'],title:Tx(`New payee: ${entPayee(e)} ${money2(Math.abs(mov(e,CM)))}`,`Neuer Empfänger: ${entPayee(e)} ${money2(Math.abs(mov(e,CM)))}`),text:Tx(`First payment to this payee in your data (${fmtDate(e.date)}, ${c.name}).`,`Erste Zahlung an diesen Empfänger in Ihren Daten (${fmtDate(e.date)}, ${c.name}).`),link:{act:'edit',id:e.id}})})});
+ // ★ living costs and car: not single payments, but whole months and years against the family's own usual spread
+ tryIt(()=>{const LM=addM(cur,-1);if(!E.some(e=>em(e)===LM))return;
+  for(const ar of ['food','car']){const tot={},per={};
+   for(const e of E){const c=CM.get(e.catId);if(flagArea(c)!==ar)continue;const m=em(e),v=Math.round(+e.amount*100);tot[m]=(tot[m]||0)+v;const p=per[c.id]||(per[c.id]={});p[m]=(p[m]||0)+v}
+   const hist=range(addM(LM,-FLAG_HIST),addM(LM,-1)).filter(m=>m>=first);if(hist.length<FLAG_NEED)continue;
+   // typical month = median; spread = robust standard deviation (1.4826 × median absolute deviation), so one big repair does not hide the next one
+   const hv=hist.map(m=>tot[m]||0),typ=median(hv),sig=1.4826*median(hv.map(x=>Math.abs(x-typ))),v=tot[LM]||0,hi=x=>x>typ+FLAG_K*sig&&x-typ>=FLAG_MIN;
+   const name=ar==='food'?Tx('Living costs','Lebenshaltung'):Tx('Car','Auto'),mon=mName(LM),ly=+LM.slice(0,4)-1;
+   if(hi(v)){let best=null;for(const [id,s] of Object.entries(per)){const d=(s[LM]||0)-median(hist.map(m=>s[m]||0));if(!best||d>best.d)best={id,d}}
+    const ev=[];for(let k=1;k<10;k++){const m=addM(LM,-12*k);if(m>=first)ev.push(tot[m]||0)}let calm=false,ss;
+    if(ev.length>=3){const sm=median(ev);calm=v-sm<Math.max(FLAG_K*sig,FLAG_MIN);ss=calm?Tx(`In ${mon} this is usually so – typically ${money(sm/100)} in earlier years.`,`Im ${mon} ist das meist so – in den Vorjahren typisch ${money(sm/100)}.`):Tx(`Higher than in ${mon} of earlier years (typically ${money(sm/100)}).`,`Höher als im ${mon} der Vorjahre (typisch ${money(sm/100)}).`)}
+    else if(ev.length){const h=ev.filter(hi);calm=h.length===ev.length;ss=calm?(ev.length===1?Tx(`Just as high last year in ${mon} (${money(ev[0]/100)}).`,`Auch letztes Jahr im ${mon} so hoch (${money(ev[0]/100)}).`):Tx(`Just as high in ${mon} of earlier years.`,`Auch in den Vorjahren im ${mon} so hoch.`))
+     :!h.length?Tx(`Only this year: in ${mon} ${ly} it was ${money(ev[0]/100)}.`,`Nur dieses Jahr: im ${mon} ${ly} waren es ${money(ev[0]/100)}.`):Tx(`Not this high in ${mon} every year.`,`Im ${mon} nicht jedes Jahr so hoch.`)}
+    else ss=Tx(`No comparison with ${mon} of earlier years yet.`,`Noch kein Vergleich mit dem ${mon} früherer Jahre.`);
+    const bc=best&&best.d>0?CM.get(best.id):null;
+    add({id:'mflag:'+ar,kind:calm?'info':'warn',impact:(v-typ)/100,sig:[LM,v,calm],prio:2,icon:ar==='food'?'🛒':'🚗',tags:['expense'],
+     title:Tx(`${name} in ${mon} ${LM.slice(0,4)}: ${money(v/100)} – ${money((v-typ)/100)} more than usual (${money(typ/100)})`,`${name} im ${mon} ${LM.slice(0,4)}: ${money(v/100)} – ${money((v-typ)/100)} mehr als üblich (${money(typ/100)})`),
+     text:Tx(`Months usually vary by about ${money(sig/100)}.`,`Die Monate schwanken sonst um etwa ${money(sig/100)}.`)+(bc?Tx(' Biggest part: ',' Größter Anteil: ')+`${bc.name} +${money(best.d/100)}.`:'')+' '+ss,link:bc?{act:'drill',key:'c:'+bc.id}:{act:'kpi',k:'expense'},data:{typ,sig,v}})}
+   // the year so far against the same months a year earlier; the spread of a sum of n months grows with √n
+   const Y=LM.slice(0,4),ms=range(`${Y}-01`,LM),pms=ms.map(m=>addM(m,-12));if(pms[0]<first)continue;
+   const s=ms.reduce((a,m)=>a+(tot[m]||0),0),p=pms.reduce((a,m)=>a+(tot[m]||0),0),n=ms.length;
+   if(s-p>FLAG_K*sig*Math.sqrt(2*n)&&s-p>=FLAG_MIN){const yrs=[];for(let k=0;k<10;k++){const y=+Y-k;if(`${y}-01`>=first)yrs.push(y)}const sums=yrs.map(y=>ms.reduce((a,m)=>a+(tot[`${y}${m.slice(4)}`]||0),0)),rise=yrs.length>=3&&sums.every((x,i)=>i===sums.length-1||x>sums[i+1]);
+    const span=n===1?mName(`${Y}-01`):`${mName(`${Y}-01`)}–${mon}`;
+    add({id:'yflag:'+ar,kind:'warn',impact:(s-p)/100,sig:[LM,s],prio:2,icon:'📈',tags:['expense'],
+     title:Tx(`${name} ${span} ${Y}: ${money(s/100)} – ${money((s-p)/100)} more than the year before (${money(p/100)})`,`${name} ${span} ${Y}: ${money(s/100)} – ${money((s-p)/100)} mehr als im Vorjahr (${money(p/100)})`),
+     text:Tx(`Over ${n} months the total usually varies by about ${money(sig*Math.sqrt(2*n)/100)}.`,`Über ${n} Monate schwankt die Summe sonst um etwa ${money(sig*Math.sqrt(2*n)/100)}.`)+(rise?' '+Tx(`Rising every year since ${yrs[yrs.length-1]}.`,`Steigt jedes Jahr seit ${yrs[yrs.length-1]}.`):''),link:{act:'kpi',k:'expense'},data:{s,p,n}})}}});
  // 3) regular payments: overview, price changes, yearly bills, payments that did not come
  tryIt(()=>{const outs=REC.filter(r=>r.dir==='out'&&r.cat.type==='expense');if(outs.length){const mon=outs.reduce((a,r)=>a+r.yearly,0)/12;
    add({id:'rec',sig:[outs.length,Math.round(mon)],prio:6,icon:'🔁',tags:['expense'],title:Tx(`${outs.length} regular payments: ${money(mon)} per month`,`${outs.length} regelmäßige Zahlungen: ${money(mon)} pro Monat`),text:Tx(`Together ${money(mon*12)} a year – detected from the rhythm of your transactions.`,`Zusammen ${money(mon*12)} im Jahr – erkannt am Rhythmus Ihrer Buchungen.`)+' '+outs.slice().sort((a,b)=>b.yearly-a.yearly).slice(0,4).map(r=>`${r.payee} ${money2(r.amt)}/${r.r==='m'?Tx('mo.','Mon.'):r.r==='q'?Tx('qtr.','Quartal'):Tx('yr.','Jahr')}`).join(' · '),link:{act:'ins'},data:{n:outs.length,mon}})}
@@ -1113,11 +1158,11 @@ const insLink=l=>!l?'':l.act==='kpi'?`data-act="kpi" data-k="${l.k}"`:l.act==='d
 const insCard=(c,mini)=>`<button class="ins ${c.kind==='warn'?'warn':''}${c.alert?' alert':''}${mini===true?' mini':''}" ${insLink(c.link)} data-ins="${esc(c.id)}"><span class="ins-i" aria-hidden="true">${c.icon}</span><span class="ins-b"><b>${esc(c.title)}</b>${mini===true?'':`<span>${esc(c.text||'')}</span>`}</span>${mini===true?'':'<span class="go" aria-hidden="true">›</span>'}</button>`;
 function insBox(list,max,title){if(!list.length)return'';return `<div class="card mt"><div class="ch"><div><h3>👀 ${title||Tx('What we see','Was wir sehen')}</h3><div class="hint">${Tx('From your own data – your conclusions','Aus Ihren eigenen Daten – Ihre Schlüsse')}</div></div>${list.length>max?`<button class="btn" data-act="nav" data-view="insights">${Tx(`All ${list.length}`,`Alle ${list.length}`)}</button>`:''}</div><div class="ins-list">${list.slice(0,max).map(c=>insCard(c)).join('')}</div><div class="ins-note">${INS_NOTE()}</div></div>`}
 function vInsights(){const V=$('#view'),L=insights();insMark(L);if(!L.length){V.innerHTML=`<div class="card"><div class="empty">${Tx('Not enough data yet – import a few months of bank statements and the app shows what it sees.','Noch zu wenig Daten – importieren Sie ein paar Monate Kontoauszüge, dann zeigt die App, was sie sieht.')}</div></div>`;return}
- const G=[[Tx('Needs a look','Zum Anschauen'),c=>c.kind==='warn'],[Tx('Month & year','Monat & Jahr'),c=>['review','year','season','seen'].includes(c.id)],[Tx('Regular payments','Regelmäßige Zahlungen'),c=>/^(rec|chg|bills|payees|fees|next30)/.test(c.id)],[Tx('Saving, wealth & loans','Sparen, Vermögen & Kredite'),c=>/^(save|buffer|fixed|sp:|split|ltv|nw)/.test(c.id)],[Tx('Taxes','Steuern'),c=>c.tags.includes('tax')],[Tx('Family & data','Familie & Daten'),()=>true]],used=new Set();
+ const G=[[Tx('Needs a look','Zum Anschauen'),c=>c.kind==='warn'],[Tx('Month & year','Monat & Jahr'),c=>['review','year','season','seen'].includes(c.id)||/^(mflag|yflag):/.test(c.id)],[Tx('Regular payments','Regelmäßige Zahlungen'),c=>/^(rec|chg|bills|payees|fees|next30)/.test(c.id)],[Tx('Saving, wealth & loans','Sparen, Vermögen & Kredite'),c=>/^(save|buffer|fixed|sp:|split|ltv|nw)/.test(c.id)],[Tx('Taxes','Steuern'),c=>c.tags.includes('tax')],[Tx('Family & data','Familie & Daten'),()=>true]],used=new Set();
  V.innerHTML=G.map(([t,f])=>{const L2=L.filter(c=>!used.has(c.id)&&f(c));L2.forEach(c=>used.add(c.id));return L2.length?`<div class="card mt"><div class="ch"><div><h3>${t}</h3></div></div><div class="ins-list">${L2.map(c=>insCard(c)).join('')}</div></div>`:''}).join('')+`<div class="ins-note" style="margin-top:14px">${INS_NOTE()}</div>`}
 /* ---------- home cards: at most 3, only new ones, each type can be switched off (saved on this device only) ---------- */
 const HOME_CARDS=3,INS_DAYS=14;
-const INS_TYPES=()=>({review:Tx('Monthly review','Monatsrückblick'),big:Tx('Higher than usual','Höher als sonst'),dup:Tx('Charged twice?','Zweimal abgebucht?'),miss:Tx('Expected but not booked','Erwartet, aber nicht gebucht'),next30:Tx('Next 30 days','Nächste 30 Tage'),chg:Tx('Changed regular amounts','Geänderte regelmäßige Beträge'),new:Tx('New payee','Neuer Empfänger'),bills:Tx('Due soon','Bald fällig'),season:Tx('A year ago','Vor einem Jahr'),fees:Tx('Bank fees','Bankgebühren'),verlust:Tx('Securities losses','Wertpapierverluste'),tax:Tx('Tax','Steuer'),rec:Tx('Regular payments','Regelmäßige Zahlungen'),save:Tx('Saved since January','Gespart seit Januar'),buffer:Tx('Savings cushion','Rücklage auf Sparkonten'),fixed:Tx('End of the fixed interest rate','Ende der Zinsbindung'),sp:Tx('Special repayment','Sondertilgung'),split:Tx('Interest and repayment','Zinsen und Tilgung'),ltv:Tx('Loans and property value','Kredite und Immobilienwert'),nw:Tx('Net worth in 12 months','Nettovermögen in 12 Monaten'),kids:Tx('Costs per child','Kosten je Kind'),year:Tx('Year in review','Jahresrückblick'),payees:Tx('Top payees','Top-Empfänger'),stale:Tx('Account without new transactions','Konto ohne neue Buchungen'),seen:Tx('Since your last visit','Seit Ihrem letzten Besuch')});
+const INS_TYPES=()=>({review:Tx('Monthly review','Monatsrückblick'),big:Tx('Higher than usual','Höher als sonst'),mflag:Tx('Month above usual (living costs, car)','Monat über dem Üblichen (Lebenshaltung, Auto)'),yflag:Tx('Year above the year before (living costs, car)','Jahr über dem Vorjahr (Lebenshaltung, Auto)'),dup:Tx('Charged twice?','Zweimal abgebucht?'),miss:Tx('Expected but not booked','Erwartet, aber nicht gebucht'),next30:Tx('Next 30 days','Nächste 30 Tage'),chg:Tx('Changed regular amounts','Geänderte regelmäßige Beträge'),new:Tx('New payee','Neuer Empfänger'),bills:Tx('Due soon','Bald fällig'),season:Tx('A year ago','Vor einem Jahr'),fees:Tx('Bank fees','Bankgebühren'),verlust:Tx('Securities losses','Wertpapierverluste'),tax:Tx('Tax','Steuer'),rec:Tx('Regular payments','Regelmäßige Zahlungen'),save:Tx('Saved since January','Gespart seit Januar'),buffer:Tx('Savings cushion','Rücklage auf Sparkonten'),fixed:Tx('End of the fixed interest rate','Ende der Zinsbindung'),sp:Tx('Special repayment','Sondertilgung'),split:Tx('Interest and repayment','Zinsen und Tilgung'),ltv:Tx('Loans and property value','Kredite und Immobilienwert'),nw:Tx('Net worth in 12 months','Nettovermögen in 12 Monaten'),kids:Tx('Costs per child','Kosten je Kind'),year:Tx('Year in review','Jahresrückblick'),payees:Tx('Top payees','Top-Empfänger'),stale:Tx('Account without new transactions','Konto ohne neue Buchungen'),seen:Tx('Since your last visit','Seit Ihrem letzten Besuch')});
 const insType=id=>String(id).split(':')[0].replace('?','');
 const insOff=()=>(Array.isArray(S.ui.insOff)?S.ui.insOff:[]).filter(t=>typeof t==='string'&&Object.prototype.hasOwnProperty.call(INS_TYPES(),t));
 const insSeen=()=>S.ui.insSeen&&typeof S.ui.insSeen==='object'&&!Array.isArray(S.ui.insSeen)?S.ui.insSeen:{};
@@ -2258,6 +2303,7 @@ document.addEventListener('click',e=>{
   case'etype-x':ETYPE=null;render();break;
   case'esearch':SEARCH=t.dataset.q||'';applyPreset('all');ETYPE=null;S.ui.view='entries';save();render();scrollTo(0,0);break;
   case'kids':kidsModal();break;
+  case'more':moreSheet();break;
   case'home-kpi':{const m=homeMonth();F={preset:m===curM()?'month':'custom',from:m,to:m,years:[],gran:'month',groups:[],persons:[]};S.ui.filter=F;S.ui.kpi=t.dataset.k;S.ui.from='dashboard';S.ui.view='kpi';save();render();scrollTo(0,0);break}
   case'home-edit':homeEdit();break;
   case'help':helpModal(t.dataset.help);break;
@@ -2369,7 +2415,7 @@ if(ST){window.__hbst={ST,get S(){return S},get F(){return F},render,
   load(doc){doc=JSON.parse(JSON.stringify(doc));const th=S&&S.ui&&S.ui.theme;S=Object.assign(migrate(doc),sanitizeDoc(doc));S.sync=SYNC0();S.ui={theme:th==='light'?'light':'dark',view:'dashboard',filter:null};S.meta.pristine=false;S.meta.lastBackup=Date.now();
    F={preset:'12m',from:null,to:null,years:[],gran:'month',groups:[],persons:[]};HIDDEN={};EXPANDED=new Set();DRILL=null;YOY='expense';HEAT='row';SEARCH='';QA={date:todayStr(),cat:'',acct:''};TAXEXP=new Set();TAXDIS=new Set();RCF={};RCS={at:0,hh:''};rebuildHash();applyPreset('12m');render()},
   setF(o){Object.assign(F,o);persistUI();render()},setDrill(k){DRILL=k;render()},
-  fn:{parseAmt,parseBankAmt,parseDate,periodHint,fit,trend,mdiff,sanitizeDoc,money,money2,nf1:v=>nf1.format(v),loanSchedule,handleCsv,catMap,planFiles,loanTwinScore,loanTwins,loanInt,loanBalanceAt,loanDue,loanHistGuess,planStartBal,insights,recurringList,setSeen:v=>{PREV_SEEN=v},homeCards,insSig,insType,setupModal,freshState,foundData,csvText,setPref,modOn,kidsList,demoShiftDoc,trendBadge,helpModal,helpKeys:()=>Object.keys(HELP()),taxItems,taxGuess,tax35,taxKm,taxTrading,makeZip,crc32,zipSafe,taxCSV,taxSummary,mergeDocs,TAXL,rcPlan,rcAuto,rcFolder}};
+  fn:{parseAmt,parseBankAmt,parseDate,periodHint,fit,trend,mdiff,sanitizeDoc,money,money2,nf1:v=>nf1.format(v),loanSchedule,handleCsv,catMap,planFiles,loanTwinScore,loanTwins,loanInt,loanBalanceAt,loanDue,loanHistGuess,planStartBal,insights,recurringList,setSeen:v=>{PREV_SEEN=v},homeCards,insSig,insType,flagArea,setupModal,freshState,foundData,csvText,setPref,modOn,kidsList,demoShiftDoc,trendBadge,helpModal,helpKeys:()=>Object.keys(HELP()),taxItems,taxGuess,tax35,taxKm,taxTrading,makeZip,crc32,zipSafe,taxCSV,taxSummary,mergeDocs,TAXL,rcPlan,rcAuto,rcFolder}};
  const sc=document.createElement('script');sc.src='selftest.js?v='+ST_VER;sc.onerror=()=>{document.body.insertAdjacentHTML('beforeend','<div class="banner" style="position:fixed;left:16px;right:16px;bottom:16px;z-index:99">'+Tx('The self-test file (selftest.js) is missing next to index.html.','Die Selbsttest-Datei (selftest.js) fehlt neben der index.html.')+' <a class="btn" href="./">'+Tx('Back','Zurück')+'</a></div>')};document.head.appendChild(sc)}
 })();
 </script>

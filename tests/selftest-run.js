@@ -15,7 +15,7 @@ async function example(b,opt,p,name){const fails=[],chk=(c,n)=>{if(!c)fails.push
  await p.goto(APP+'?demo=1&start=1');await p.waitForSelector('.hm',{timeout:15000});
  chk(JSON.stringify(await fig())===JSON.stringify(want(EXP.base)),'example month '+JSON.stringify(await fig())+' expected '+JSON.stringify(want(EXP.base)));
  chk(/3/.test(await t('.hd h3')||''),'3 open decisions');chk(!!(await p.$('.exb [data-act=demo-end]')),'banner with leave button');
- await p.click('.nav[data-view=data]');chk(!(await p.$('.gd'))&&!(await p.$('.fam'))&&!(await p.$('[data-act=import]'))&&!(await p.$('[data-act=selftest]'))&&!!(await p.$('#ex-card')),'settings without Google, family, backup, self-test');
+ await p.evaluate(()=>document.querySelector('.nav[data-view=data]').click());await p.waitForTimeout(100);chk(!(await p.$('.gd'))&&!(await p.$('.fam'))&&!(await p.$('[data-act=import]'))&&!(await p.$('[data-act=selftest]'))&&!!(await p.$('#ex-card')),'settings without Google, family, backup, self-test');
  await p.click('[data-act=bankimport]');await p.click('[data-dimp=last]');await p.waitForSelector('.mdl.wide');await p.click('.ov .mf .btn.pri');await p.waitForSelector('.frec');
  chk(await p.$$eval('.ov',a=>a.length)===0,'import finished');await p.click('#view [data-view=dashboard]');await p.waitForSelector('.hm');
  chk(JSON.stringify(await fig())===JSON.stringify(want(EXP.afterLast)),'after example import '+JSON.stringify(await fig())+' expected '+JSON.stringify(want(EXP.afterLast)));

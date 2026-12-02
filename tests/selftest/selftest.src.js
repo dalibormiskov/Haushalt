@@ -78,7 +78,7 @@ function lowContrast(root){const mix=(t,b)=>[t[0]*t[3]+b[0]*(1-t[3]),t[1]*t[3]+b
 // words of the other language in headings, labels, buttons and messages (the test data itself has German names on purpose)
 const WRONG={en:['Einnahmen','Ausgaben','Übersicht','Einstellungen','Zeitraum','Summe','Durchschnitt','läuft noch','Vorperiode','Restschuld','Monate','Einträge','Eintrag','Kategorie','Kategorien','Zinsen','Tilgung','Trendlinie','pro Monat','Vermögen','Schulden','Buchungen','Konten','Gruppe','Betrag','Datum','Notiz','Speichern','Abbrechen','Löschen','Bearbeiten','Hinzufügen','Importieren','Sicherung','Schließen','Jahresvergleich','Anteil','Verlauf','Zuletzt','Höchster','Niedrigster','Sparquote','Übrig','Neuer','Filter zurücksetzen','Unregelmäßig','Steigend','Fallend','Stabil','Steuern','Bestätigt','Beleg','Belege','Arbeitskosten','Zahlungen','Handwerkerleistungen','Arbeitsweg','Steuerpaket','Wertpapiere','Startseite','Entscheidung','Beobachtungen','Beispielhaushalt','Vermutung','Steuerhilfe','Haushalt einrichten','Überspringen','Bereiche','Gespart','Ausgeblendete','Eigenen Konten','Rein und raus','Zahlen & Diagramme','Für Fachleute','Schulden-Anteil'],
  de:['Income','Expenses','Overview','Settings','Average','Remaining','per month','in progress','Previous period','Highest','Lowest','Entries','Wealth','Category','Amount','Save','Cancel','Delete','Edit','Backup','months','Savings rate','Left over','Net worth','Debts','Close','Irregular','Rising','Falling','Stable','Taxes','Receipt','confirmed','Tradespeople','Donations','Commute','Tax package','Securities','Your month','Customise','Hidden observations','Own accounts','Money in and out','Figures & charts','For experts','Share of debt','Wealth today','Saved since','Example household','Guess','Tax helper','Probably regular','Set up your household','Skip','Areas']};
-function wrongWords(root){const t=root?root.innerText:[$('main'),...$$('.nav')].filter(Boolean).map(e=>e.innerText).join('\n'),L='A-Za-zÄÖÜäöüß';
+function wrongWords(root){const t=root?root.innerText:[$('main'),...$$('.nav'),$('#tabbar')].filter(Boolean).map(e=>e.innerText).join('\n'),L='A-Za-zÄÖÜäöüß';
  return WRONG[LG].filter(w=>new RegExp(`(^|[^${L}])${w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}($|[^${L}])`).test(t))}
 async function readability(){
  H.S.entries.push({id:'strd',date:'2026-11-04',catId:'_unk_o',amount:42,note:'Unbekannt GmbH',q:'u',qk:'unbekannt gmbh',qp:'Unbekannt GmbH'});
@@ -387,20 +387,20 @@ async function run(){
   const L=H.fn.insights(),by=Object.fromEntries(L.map(c=>[c.id,c]));
   for(const [id,ex] of Object.entries(X.ins)){const c=by[id];if(!c){ok(false,`Beobachtung „${ex[0]}“`,'fehlt');continue}
    eq(c.title,ex[0],`Beobachtung: ${ex[0].slice(0,60)}`);ex.slice(1).forEach(t=>has(c.text,t,`Beobachtung „${ex[0].slice(0,40)}…“: Details`))}
-  ok(!L.some(c=>c.kind==='warn'),'Keine Warnungen bei unauffälligen Testdaten',L.filter(c=>c.kind==='warn').map(c=>c.title).join(' | '));
+  {const w=L.filter(c=>c.kind==='warn').map(c=>c.id).sort().join(),ex=Object.keys(X.flags.base).filter(k=>X.flags.base[k].kind==='warn').sort().join();eq(w,ex,'Bei den Testdaten nur der Hinweis zu deutlich teureren Lebensmitteln')}
   const box=$$('.ins-list .ins');ok(box.length===4,'Übersicht zeigt die 4 wichtigsten Beobachtungen',box.length+' Karten');has(txt($('#view')),T('keine Finanz- oder Steuerberatung','not financial or tax advice'),'Hinweis „keine Finanzberatung“ unter den Beobachtungen');
   await click('[data-act=nav][data-view=insights]');await waitFor('.ins');eq($$('.ins').length,L.filter(c=>c.id!=='open').length+(L.some(c=>c.id==='open')?1:0),'Seite „Was wir sehen“ zeigt alle Beobachtungen');
   {const bad=lowContrast(document.body);ok(!bad.length,'Seite „Was wir sehen“: alle Texte gut lesbar (Kontrast)',bad.slice(0,3).map(b=>`„${b.t}“ ${b.cr} : 1`).join('; '));const w=wrongWords();ok(!w.length,`Seite „Was wir sehen“: ${LG==='en'?'keine deutschen':'keine englischen'} Texte`,w.slice(0,6).join(', '))}
   await click('.ins[data-ins="review"]');await waitFor('#kpi-val');eq(txt($('#title')),T('Ausgaben','Expenses'),'Beobachtung „Monatsrückblick“ öffnet die Detailseite Ausgaben');
   has(txt($('#view')),T('Was wir in dieser Zahl sehen','What we see in this figure'),'Detailseite zeigt die passenden Beobachtungen');
   // things the app should notice (made-up transactions added to the test data)
-  const S_=H.S,ta=S_.entries.filter(e=>e.catId==='c_ta'&&e.date<'2026-11-12'&&e.date>='2025-11-12').map(e=>+e.amount).sort((a,b)=>a-b),md=ta.length%2?ta[ta.length>>1]:(ta[ta.length/2-1]+ta[ta.length/2])/2;
-  S_.entries.push({id:'si1',date:'2026-11-12',catId:'c_ta',amount:900,note:'Tankstelle Sonderfahrt'},{id:'si2',date:'2026-11-11',catId:'c_le',amount:49.9,note:'Testladen'},{id:'si3',date:'2026-11-13',catId:'c_le',amount:49.9,note:'Testladen'},{id:'si4',date:'2026-11-03',catId:'c_le',amount:6.9,note:'Kontoführungsentgelt'},{id:'si5',date:'2025-12-18',catId:'c_ur',amount:820,note:'Weihnachtsreise'});
+  const S_=H.S,ta=S_.entries.filter(e=>e.catId==='c_st'&&e.date<'2026-11-12'&&e.date>='2025-11-12').map(e=>+e.amount).sort((a,b)=>a-b),md=ta.length%2?ta[ta.length>>1]:(ta[ta.length/2-1]+ta[ta.length/2])/2;
+  S_.entries.push({id:'si1',date:'2026-11-12',catId:'c_st',amount:450,note:'Stadtwerke Nachzahlung'},{id:'si2',date:'2026-11-11',catId:'c_le',amount:49.9,note:'Testladen'},{id:'si3',date:'2026-11-13',catId:'c_le',amount:49.9,note:'Testladen'},{id:'si4',date:'2026-11-03',catId:'c_le',amount:6.9,note:'Kontoführungsentgelt'},{id:'si5',date:'2025-12-18',catId:'c_ur',amount:820,note:'Weihnachtsreise'});
   S_.entries=S_.entries.filter(e=>!(e.note==='Familienkasse'&&e.date>='2026-10-01'));S_.accounts.push({id:'a_old',name:'Altkonto',kind:'checking',person:'',iban:''});S_.entries.push({id:'si6',date:'2026-09-01',catId:'c_le',amount:12,note:'Altkonto Einkauf',acct:'a_old'});
   ['01','02','03','04','05','06','07','08','09','10','11'].forEach((m,i)=>S_.entries.push({id:'sm'+m,date:`2026-${m}-12`,catId:'c_tv',amount:i<5?9.99:i<8?10.99:11.99,note:'Musikdienst'}));
   S_.ui.kids=['Kind 1'];S_.entries.filter(e=>e.date>='2026-11-01').forEach(e=>e.u=Date.now());H.fn.setSeen(Date.now()-3600e3);H.render();await sleep(20);
   const M=Object.fromEntries(H.fn.insights().map(c=>[c.id.replace(/:.*/,''),c]));
-  eq(M.big&&M.big.title,T('Höher als sonst: Tanken 900,00 € am 12.11.2026','Higher than usual: Tanken 900,00 € on 12.11.2026'),'Erkennt eine ungewöhnlich hohe Zahlung');has(M.big&&M.big.text,T(`Sonst um ${H.fn.money(md)}`,`Usually around ${H.fn.money(md)}`),'… und nennt den üblichen Betrag (Median)');
+  eq(M.big&&M.big.title,T('Höher als sonst: Strom 450,00 € am 12.11.2026','Higher than usual: Strom 450,00 € on 12.11.2026'),'Erkennt eine ungewöhnlich hohe Zahlung');has(M.big&&M.big.text,T(`Sonst um ${H.fn.money(md)}`,`Usually around ${H.fn.money(md)}`),'… und nennt den üblichen Betrag (Median)');
   eq(M.dup&&M.dup.title,T('Zweimal abgebucht? Testladen 49,90 €','Charged twice? Testladen 49,90 €'),'Erkennt eine mögliche doppelte Abbuchung');
   eq(M.miss&&M.miss.title,T('Erwartet, aber nicht gebucht: Familienkasse (259,00 €)','Expected but not booked: Familienkasse (259,00 €)'),'Erkennt eine ausgebliebene regelmäßige Zahlung (Kindergeld)');
   eq(M.fees&&M.fees.title,T('Bankgebühren und Kontozinsen 2026: 6,90 €','Bank fees and account interest 2026: 6,90 €'),'Zählt Bankgebühren');
@@ -410,7 +410,7 @@ async function run(){
   has(M.seen&&M.seen.title,T('Seit Ihrem letzten Besuch','Since your last visit'),'„Seit Ihrem letzten Besuch“ zählt neue oder geänderte Einträge');
   {const c=H.fn.insights().find(c=>c.id.startsWith('chg:')&&/Musikdienst/.test(c.title));eq(c&&c.title,T('Musikdienst: Betrag geändert von 10,99 € auf 11,99 €','Musikdienst: amount changed from 10,99 € to 11,99 €'),'Preisänderung: die letzte Erhöhung wird genannt (nicht die erste)');has(c&&c.text,T('Seit 12.09.2026','Since 12.09.2026'),'… mit dem Datum, seit dem der neue Betrag gilt');ok(c&&c.kind==='warn','Neue Preiserhöhung (letzte 3 Monate) steht als Hinweis oben')}
   ok(['big','dup','miss'].every(k=>M[k]&&M[k].kind==='warn'),'Auffälligkeiten stehen als Hinweis oben');
-  await nav('dashboard');await sleep(20);{const c=$$('.hm .ins');eq(c.map(e=>H.fn.insType(e.dataset.ins)).join(),'big,miss,dup','Startseite: Auffälligkeiten zuerst, nach Betrag geordnet');
+  S_.ui.insOff=['yflag'];await nav('dashboard');await sleep(20);{const c=$$('.hm .ins');eq(c.map(e=>H.fn.insType(e.dataset.ins)).join(),'big,miss,dup','Startseite: Auffälligkeiten zuerst, nach Betrag geordnet');
    const red=getComputedStyle(c[2]||document.body).borderTopColor,amber=getComputedStyle(c[0]||document.body).borderTopColor;ok(c[2]&&c[2].classList.contains('alert')&&!c[0].classList.contains('alert')&&!c[1].classList.contains('alert')&&red!==amber,'Rot nur für die mögliche doppelte Abbuchung, sonst gelb',`${red} / ${amber}`)}
   H.fn.setSeen(0);H.load(FX);await sleep(20)});
  await section('Startseite',async()=>{const f=H.fn,E=X.home;
@@ -447,7 +447,7 @@ async function run(){
   eq(ids([c1],[],{fees:sn(c1,'2026-11-02')}),'fees','Eine Karte bleibt 13 Tage nach dem ersten Anzeigen sichtbar');
   eq(ids([c1],[],{fees:sn(c1,'2026-11-01')}),'','Nach 14 Tagen ohne Neues verschwindet sie von der Startseite');
   eq(ids([Object.assign({},c1,{sig:['neu']})],[],{fees:sn(c1,'2026-10-01')}),'fees','Neue Zahlen machen die Karte wieder neu');
-  const without=X.homeTop.filter(t=>t!=='chg').concat('next30').join(),seenChg=d=>{H.S.ui.insSeen={chg:[sigs.chg,d]};H.render()};
+  const without=X.homeNoChg.join(),seenChg=d=>{H.S.ui.insSeen={chg:[sigs.chg,d]};H.render()};
   seenChg('2026-11-01');await sleep(20);eq(types(),without,'Startseite: eine 14 Tage alte Karte macht der nächsten Platz');
   seenChg('2026-11-02');await sleep(20);eq(types(),X.homeTop.join(),'Startseite: nach 13 Tagen ist sie noch da');
   // don't show again
@@ -469,7 +469,7 @@ async function run(){
   H.S.entries.push(q('sth2',8));H.render();await sleep(20);has(txt($('.hd')),T('2 Entscheidungen offen','2 decisions open'),'Block „Entscheidungen“: Anzahl');
   eq(pieces(),'month,decide,wealth','Die drei Blöcke in der Standard-Reihenfolge');ok(!txt($('#qbar'))&&!cards().includes('open'),'Startseite: kein zweiter Hinweis zu den Entscheidungen');
   // on a phone the three blocks must be visible without scrolling
-  if(innerWidth>=375&&innerWidth<=480&&innerHeight>=660){scrollTo(0,0);await sleep(30);const b=$('.hw').getBoundingClientRect().bottom;ok(b<=innerHeight-10,'iPhone: alle drei Blöcke sind ohne Scrollen sichtbar',`Unterkante bei ${Math.round(b)} von ${innerHeight} Punkten`);
+  if(innerWidth>=375&&innerWidth<=480&&innerHeight>=660){scrollTo(0,0);await sleep(30);const b=$('.hw').getBoundingClientRect().bottom,tb=$('#tabbar'),lim=tb&&getComputedStyle(tb).display!=='none'?tb.getBoundingClientRect().top:innerHeight;ok(b<=lim-4,'iPhone: alle drei Blöcke sind ohne Scrollen sichtbar',`Unterkante bei ${Math.round(b)} von ${innerHeight} Punkten`);
   }
   if(innerWidth<=480)ok($$('.hm,.hm-f,.hd,.hw').every(e=>e.scrollWidth<=e.clientWidth+1),'Handy: nichts ragt seitlich aus den Blöcken',$$('.hm,.hm-f,.hd,.hw').filter(e=>e.scrollWidth>e.clientWidth+1).map(e=>e.className).join(', '));
   clean(document.body,'Startseite mit allen drei Blöcken');
@@ -569,6 +569,45 @@ async function run(){
   // "try it first" from Settings
   H.load(FX);await nav('data');await click('[data-act=try]');ov=$('.ov');ok($$('[data-try]',ov).length===2,'„Beispielhaushalt ansehen“: Beispielfamilie oder Neu anfangen');clean(ov,'Fenster „Erst ausprobieren“');$$('.ov').forEach(o=>o.remove());
   ok(!$('[data-act=demo]'),'Die alten Demodaten zum Mischen gibt es nicht mehr');
+  H.load(FX);await sleep(20)});
+
+ await section('Menü',async()=>{H.load(FX);await sleep(20);const bar=$('#tabbar'),phone=getComputedStyle(bar).display!=='none',labs=()=>$$('#tabbar .tab span').map(txt);
+  const clean=(root,name)=>{const bad=lowContrast(root);ok(!bad.length,`${name}: alle Texte gut lesbar (Kontrast)`,bad.slice(0,3).map(b=>`„${b.t}“ ${b.cr} : 1`).join('; '));const w=wrongWords(root);ok(!w.length,`${name}: ${LG==='en'?'keine deutschen':'keine englischen'} Texte`,w.slice(0,6).join(', '))};
+  const O=[T('Übersicht','Overview'),T('Einträge','Entries'),T('Analyse','Analytics'),T('Vermögen','Wealth'),T('Kategorien','Categories'),T('Steuern','Taxes'),T('Einstellungen','Settings')],more=T('Mehr','More');
+  eq($$('.nav[data-view]').map(b=>txt($('span',b))).join(),O.join(),'Menü links: gleiche Seiten in gleicher Reihenfolge');
+  eq(labs().join(),[...O.slice(0,4),more].join(),'Leiste unten: Übersicht, Einträge, Analyse, Vermögen, Mehr');
+  ok($$('#tabbar [data-view]').every(t=>{const n=$(`.nav[data-view="${t.dataset.view}"] svg`);return n&&n.innerHTML===$('svg',t).innerHTML}),'Gleiche Symbole wie im Menü links');
+  await click('#tabbar [data-act=more]');let ov=$('.ov');eq($$('.mrow',ov).slice(0,3).map(txt).join(),O.slice(4).join(),'„Mehr“: Kategorien, Steuern, Einstellungen');ok($$('.mrow',ov).length===4&&$('.mrow[data-act=theme]',ov),'… und Hell/Dunkel');clean(ov,'Fenster „Mehr“');
+  await click($('.mrow[data-view=data]',ov));ok(!$('.ov')&&txt($('#title'))===O[6],'Aus „Mehr“ geöffnet: Einstellungen, Fenster zu');ok($('#tabbar [data-act=more]').classList.contains('on'),'„Mehr“ ist markiert, solange man auf einer Seite daraus ist');
+  await click('#tabbar [data-view=entries]');ok(txt($('#title'))===O[1]&&$('#tabbar [data-view=entries]').classList.contains('on'),'Leiste unten führt zur Seite und markiert sie');
+  H.S.prefs=[{id:'hhprefs',wealth:false}];H.render();await sleep(20);eq(labs().join(),[O[0],O[1],O[2],O[5],more].join(),'Vermögen aus: Steuern rückt in die Leiste');
+  H.S.prefs=[{id:'hhprefs',wealth:false,tax:false}];H.render();await sleep(20);eq(labs().join(),[...O.slice(0,3),more].join(),'Vermögen und Steuern aus: vier Knöpfe');H.S.prefs=[];H.render();
+  await toNumbers();await sleep(40);scrollTo(0,document.documentElement.scrollHeight);await sleep(80);
+  if(phone){const r=bar.getBoundingClientRect(),last=$('#view').lastElementChild.getBoundingClientRect();ok(Math.abs(r.bottom-innerHeight)<1&&!$('.side').offsetParent,'Handy: Leiste unten bleibt beim Scrollen sichtbar',`${Math.round(r.bottom)} / ${innerHeight}`);
+   ok(last.bottom<=r.top+1,'… und verdeckt keinen Inhalt',`Inhalt endet bei ${Math.round(last.bottom)}, Leiste beginnt bei ${Math.round(r.top)}`);clean(bar,'Leiste unten')}
+  else{const r=$('.side').getBoundingClientRect();ok(scrollY>200&&Math.abs(r.top)<1&&r.bottom>=innerHeight-1,'Computer: Menü links bleibt beim Scrollen sichtbar',`scroll ${Math.round(scrollY)}, oben ${Math.round(r.top)}`)}
+  scrollTo(0,0);H.load(FX);await sleep(20)});
+
+ await section('Lebenshaltung & Auto',async()=>{const f=H.fn,FL=X.flags;
+  const pick=L=>Object.fromEntries(L.filter(c=>/^(mflag|yflag):/.test(c.id)).map(c=>[c.id,c]));
+  const cmp=(got,exp,what)=>{eq(Object.keys(got).sort().join(),Object.keys(exp).sort().join(),`${what}: welche Karten`);for(const [id,e] of Object.entries(exp)){const c=got[id];eq(c&&c.title,e.title,`${what}: ${id} Titel`);eq(c&&c.text,e.text,`${what}: ${id} Text`);eq(c&&c.kind,e.kind,`${what}: ${id} ${e.kind==='warn'?'als Hinweis':'ruhig, keine Warnung'}`)}};
+  H.load(FX);cmp(pick(f.insights()),FL.base,'Testhaushalt (Lebensmittel werden deutlich teurer)');
+  const W=(id,d)=>({id,date:d,catId:'c_ta',amount:650,note:'Werkstatt',acct:'a_giro'});
+  H.S.entries.push(W('sw1','2026-10-15'));cmp(pick(f.insights()),FL.once,'Werkstatt im Oktober');
+  H.S.entries.push(W('sw0','2025-10-15'));cmp(pick(f.insights()),FL.twice,'Werkstatt auch im Oktober des Vorjahres');
+  H.load(FX);H.S.entries.push({id:'sw3',date:'2026-10-16',catId:'c_ta',amount:FL.midAmount,note:'Waschanlage',acct:'a_giro'});cmp(pick(f.insights()),FL.mid,'Auto-Monat zwischen 2- und 3-facher Schwankung: noch nicht markiert');
+  H.load(FX);H.S.entries=H.S.entries.filter(e=>e.date<'2026-10-01');ok(!f.insights().some(c=>/^(mflag|yflag):/.test(c.id)),'Ist der letzte Monat noch nicht importiert, gibt es keine Monats- oder Jahreskarte');
+  H.load(FX);H.S.entries=H.S.entries.filter(e=>e.date>='2025-11-01');H.S.entries.push(W('sw2','2026-10-15'));ok(!f.insights().some(c=>/^(mflag|yflag):/.test(c.id)),'Mit weniger als 12 Monaten Daten wird nichts markiert');
+  H.load(FX);H.S.entries.push({id:'sb1',date:'2026-11-12',catId:'c_ta',amount:900,note:'Tankstelle Sonderfahrt'},{id:'sb2',date:'2026-11-12',catId:'c_le',amount:800,note:'Großeinkauf'});
+  ok(!f.insights().some(c=>c.id.startsWith('big:')),'Keine Einzelzahlungs-Karte „Höher als sonst“ für Lebenshaltung und Auto');
+  H.S.entries.push({id:'sb3',date:'2026-11-12',catId:'c_st',amount:450,note:'Stadtwerke Nachzahlung'});ok(f.insights().some(c=>c.id==='big:sb3'),'Andere Kategorien behalten „Höher als sonst“');
+  H.S.entries.push({id:'sb4',date:'2026-11-13',catId:'c_ta',amount:59.9,note:'Tankstelle'},{id:'sb5',date:'2026-11-14',catId:'c_ta',amount:59.9,note:'Tankstelle'});ok(f.insights().some(c=>c.id==='dup:sb4'),'„Zweimal abgebucht?“ bleibt auch für Auto');
+  H.S.entries.push({id:'sn1',date:'2026-11-10',catId:'c_le',amount:120,note:'Biomarkt Sonnenblume · Einkauf',imp:'aaaa1111'},{id:'sn2',date:'2026-11-10',catId:'c_st',amount:130,note:'Energiedienst Nord · Rechnung',imp:'aaaa2222'});
+  {const L=f.insights();ok(!L.some(c=>c.id==='new:sn1')&&L.some(c=>c.id==='new:sn2'),'„Neuer Empfänger“: nicht für Lebenshaltung und Auto, sonst schon')}
+  const CMx=f.catMap(),ar=id=>f.flagArea(CMx.get(id));ok(ar('c_le')==='food'&&ar('c_ta')==='car'&&!ar('c_ur')&&!ar('c_st')&&!ar('_xfer')&&!ar('_unk_o'),'Zuordnung: Lebensmittel → Lebenshaltung, Tanken → Auto, sonst nichts');
+  ok(f.flagArea({type:'expense',name:'Parken',group:'Auto'})==='car'&&f.flagArea({type:'expense',name:'Kleidung',group:'Lebenshaltung'})==='food'&&!f.flagArea({type:'expense',name:'Drogerie',group:'Lebenshaltung'})&&!f.flagArea({type:'expense',name:'Restaurants',group:'Freizeit'})&&f.flagArea({type:'expense',name:'Groceries',group:'Living costs'})==='food',
+   'Eigene Kategorien in den Gruppen zählen mit, Drogerie und Restaurants nicht');
+  H.load(FX);H.S.entries.push(W('sw1','2026-10-15'));H.S.ui.view='insights';H.render();await sleep(30);{const c=$('.ins[data-ins="mflag:car"]');ok(!!c,'Karte erscheint unter „Was wir sehen“');const bad=lowContrast(document.body);ok(!bad.length,'Seite mit den neuen Karten: gut lesbar (Kontrast)',bad.slice(0,3).map(b=>`„${b.t}“ ${b.cr} : 1`).join('; '));const w=wrongWords();ok(!w.length,`Seite mit den neuen Karten: ${LG==='en'?'keine deutschen':'keine englischen'} Texte`,w.slice(0,6).join(', '))}
   H.load(FX);await sleep(20)});
 
  await section('Steuern',async()=>{

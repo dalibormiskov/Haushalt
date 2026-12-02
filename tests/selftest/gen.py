@@ -563,6 +563,68 @@ def build():
     lik = [('Fitnessstudio Aktiv', D('29.90'), 2)]   # twice, a month apart: probably monthly
     octo = [(D(a)) for d, k, t, a in FI if d[:7] == '2026-10' and k != 'Umbuchung']
     inc = sum((a for a in octo if a > 0), D(0)); out = -sum((a for a in octo if a < 0), D(0))
+    # ---------- living costs and car: whole months and years against the family's own usual spread (robust sigma) ----------
+    FK, FMIN, FHIST, FNEED = 3, D(5000), 36, 12            # 3 sigma, at least 50 € (in cents), up to 36 months back, at least 12
+    MNF = (['January','February','March','April','May','June','July','August','September','October','November','December'] if LANG == 'en' else
+           ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'])
+    def area_of(c):
+        if c[4] != 'expense': return None
+        if c[2] == 'Auto': return 'car'
+        if c[1] == 'Lebensmittel' or (c[2] == 'Lebenshaltung' and c[1] != 'Drogerie'): return 'food'
+        return None
+    def flags(EE):
+        LM = addm(CUR, -1); first = min(em(e) for e in EE); out = {}
+        for ar in ('food', 'car'):
+            tot = {}; per = {}
+            for e in EE:
+                if e[1] == XFER or area_of(CT[e[1]]) != ar: continue
+                m = em(e); c = D(e[2]) * 100
+                tot[m] = tot.get(m, D(0)) + c; per.setdefault(e[1], {}); per[e[1]][m] = per[e[1]].get(m, D(0)) + c
+            if not any(em(e) == LM for e in EE): continue
+            hist = [m for m in mrange(addm(LM, -FHIST), addm(LM, -1)) if m >= first]
+            if len(hist) < FNEED: continue
+            hv = [tot.get(m, D(0)) for m in hist]; typ = median(hv); sig = 1.4826 * float(median([abs(v - typ) for v in hv])); v = tot.get(LM, D(0))
+            name = T('Lebenshaltung', 'Living costs') if ar == 'food' else 'Auto' if LANG == 'de' else 'Car'
+            if float(v) > float(typ) + FK * sig and v - typ >= FMIN:
+                best = max(((cid, s.get(LM, D(0)) - median([s.get(m, D(0)) for m in hist])) for cid, s in per.items()), key=lambda x: x[1])
+                mon = MNF[int(LM[5:]) - 1]; ys = [addm(LM, -12 * k) for k in range(1, 10) if addm(LM, -12 * k) >= first]; ev = [tot.get(m, D(0)) for m in ys]
+                thr = lambda x: float(x) > float(typ) + FK * sig and x - typ >= FMIN
+                if len(ev) >= 3:
+                    sm = median(ev); calm = float(v - sm) < max(FK * sig, float(FMIN))
+                    ss = T(f'Im {mon} ist das meist so – in den Vorjahren typisch {money(sm / 100)}.', f'In {mon} this is usually so – typically {money(sm / 100)} in earlier years.') if calm else T(f'Höher als im {mon} der Vorjahre (typisch {money(sm / 100)}).', f'Higher than in {mon} of earlier years (typically {money(sm / 100)}).')
+                elif ev:
+                    hi = [x for x in ev if thr(x)]; calm = len(hi) == len(ev)
+                    if calm: ss = T(f'Auch letztes Jahr im {mon} so hoch ({money(ev[0] / 100)}).', f'Just as high last year in {mon} ({money(ev[0] / 100)}).') if len(ev) == 1 else T(f'Auch in den Vorjahren im {mon} so hoch.', f'Just as high in {mon} of earlier years.')
+                    elif not hi: ss = T(f'Nur dieses Jahr: im {mon} {int(LM[:4]) - 1} waren es {money(ev[0] / 100)}.', f'Only this year: in {mon} {int(LM[:4]) - 1} it was {money(ev[0] / 100)}.')
+                    else: ss = T(f'Im {mon} nicht jedes Jahr so hoch.', f'Not this high in {mon} every year.')
+                else:
+                    calm = False; ss = T(f'Noch kein Vergleich mit dem {mon} früherer Jahre.', f'No comparison with {mon} of earlier years yet.')
+                out['mflag:' + ar] = {'kind': 'info' if calm else 'warn', 'impact': float(v - typ) / 100,
+                    'title': T(f'{name} im {mon} {LM[:4]}: {money(v / 100)} – {money((v - typ) / 100)} mehr als üblich ({money(typ / 100)})', f'{name} in {mon} {LM[:4]}: {money(v / 100)} – {money((v - typ) / 100)} more than usual ({money(typ / 100)})'),
+                    'text': T(f'Die Monate schwanken sonst um etwa {money(sig / 100)}.', f'Months usually vary by about {money(sig / 100)}.') + ((T(' Größter Anteil: ', ' Biggest part: ') + f'{CT[best[0]][1]} +{money(best[1] / 100)}.') if best[1] > 0 else '') + ' ' + ss}
+            Y = LM[:4]; ms = mrange(f'{Y}-01', LM); pms = [addm(m, -12) for m in ms]
+            if pms[0] >= first:
+                s = sum((tot.get(m, D(0)) for m in ms), D(0)); p = sum((tot.get(m, D(0)) for m in pms), D(0)); n = len(ms); band = FK * sig * math.sqrt(2 * n)
+                if float(s - p) > band and s - p >= FMIN:
+                    yrs = [str(int(Y) - k) for k in range(0, 10) if f'{int(Y) - k}-01' >= first]; sums = [sum((tot.get(f'{y}{m[4:]}', D(0)) for m in ms), D(0)) for y in yrs]
+                    rise = len(yrs) >= 3 and all(sums[i] > sums[i + 1] for i in range(len(sums) - 1))
+                    span = MNF[0] if n == 1 else f'{MNF[0]}–{MNF[int(LM[5:]) - 1]}'
+                    out['yflag:' + ar] = {'kind': 'warn', 'impact': float(s - p) / 100,
+                        'title': T(f'{name} {span} {Y}: {money(s / 100)} – {money((s - p) / 100)} mehr als im Vorjahr ({money(p / 100)})', f'{name} {span} {Y}: {money(s / 100)} – {money((s - p) / 100)} more than the year before ({money(p / 100)})'),
+                        'text': T(f'Über {n} Monate schwankt die Summe sonst um etwa {money(sig * math.sqrt(2 * n) / 100)}.', f'Over {n} months the total usually varies by about {money(sig * math.sqrt(2 * n) / 100)}.') + ((' ' + T(f'Steigt jedes Jahr seit {yrs[-1]}.', f'Rising every year since {yrs[-1]}.')) if rise else '')}
+        return out
+    W1 = ['2026-10-15', 'c_ta', '650.00', 'Werkstatt', ACC_G, '']; W0 = ['2025-10-15', 'c_ta', '650.00', 'Werkstatt', ACC_G, '']
+    X['flags'] = {'base': flags(E), 'once': flags(E + [W1]), 'twice': flags(E + [W1, W0])}
+    # a month between 2 and 3 spreads above the usual one: not marked at the chosen level of 3
+    LMc = addm(CUR, -1); hc = [m for m in mrange(addm(LMc, -FHIST), addm(LMc, -1)) if m >= min(em(e) for e in E)]
+    ct = lambda m: sum((D(e[2]) * 100 for e in E if e[1] != XFER and area_of(CT[e[1]]) == 'car' and em(e) == m), D(0))
+    hv = [ct(m) for m in hc]; ty = median(hv); sg = 1.4826 * float(median([abs(v - ty) for v in hv])); add_c = (ty + D(repr(round(2.5 * sg))) - ct(LMc)).quantize(D('1'))
+    WM = ['2026-10-16', 'c_ta', f'{add_c / 100:.2f}', 'Waschanlage', ACC_G, '']; vm = ct(LMc) + add_c
+    assert 2 * sg < float(vm - ty) < 3 * sg and vm - ty >= FMIN, (vm, ty, sg)
+    X['flags']['midAmount'] = float(add_c / 100); X['flags']['mid'] = flags(E + [WM])
+    # home cards: warnings first (largest amount first), then the amounts above, then the next card in the usual order
+    B = X['flags']['base']; rank = [k.split(':')[0] for k in sorted((k for k in B if B[k]['kind'] == 'warn'), key=lambda k: -B[k]['impact'])] + X['homeTop'] + ['next30']
+    X['homeTop'] = rank[:3]; X['homeNoChg'] = [t for t in rank if t != 'chg'][:3]
     X['first'] = {'csv': '\r\n'.join(csv), 'rows': len(FI), 'reg': [n for n, _ in reg], 'regY': money(sum((a * 12 for _, a in reg), D(0))),
                   'lik': [[n, money2(a), T(f'{n_}×', f'{n_}×')] for n, a, n_ in lik], 'likY': money(sum((a * 12 for _, a, _n in lik), D(0))),
                   'notLik': ['Netflix', 'HUK', 'Stadtapotheke', 'REWE', 'Tagesgeld'],
