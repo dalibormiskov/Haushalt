@@ -59,7 +59,7 @@ Expected output (about 30 seconds each):
 
 ```
 [desktop] settings button present: true | tucked away under "For experts": true
-[desktop] 3202/3202 passed, 0 failed in 46.0 s
+[desktop] 3386/3386 passed, 0 failed in 47.8 s
 [desktop] own data unchanged after test & back: true | back in app: true | page errors: none
 [desktop] stranger opening ?selftest=1 stays locked: true
 [desktop] example household ("Erst ausprobieren"): ok
