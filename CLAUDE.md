@@ -44,7 +44,7 @@ Run:
 ## Hard rules
 - The app is called **Nestfolio**, in German and in English.
 - **Keep it as simple as possible.** Choose the smallest solution that helps; add no screen, setting or option without a clear need.
-- **Savings and trading (securities) are shown separately, never as expenses.** Each has its own figure. Decided 2026-12-27: "Übrig" / "Left over" shall be income − expenses − savings, without securities. The app still includes securities gains and losses there until that backlog item is built.
+- **Savings and trading (securities) are shown separately, never as expenses.** Each has its own figure. "Übrig" / "Left over" = income − expenses − savings, without securities (decided 2026-12-27, spec 001).
 - **No real financial data in this repo – it is public.** Use invented test data only. Never commit keys, tokens or passwords (the two Google values below are the only exception), bank CSVs, loan plans (`*_Monatsraten.csv`), backups (`*.json` exports), self-test reports with "Ihre Kredite" figures, or screenshots showing real numbers or names.
 - Keep these names stable (existing users' data depends on them): Drive file `Haushalt-Daten.json`, `appProperties.hausbudget`, localStorage keys (`LS` prefix), category ids, pseudo categories `_xfer`, `_unk_o`, `_unk_i`.
 - `GOOGLE_CLIENT_ID` and `GOOGLE_API_KEY` in `index.html` are public by design (restricted to the site). Don't change them.
