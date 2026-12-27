@@ -6,7 +6,7 @@ Goal of v1.5 "Einfach": data in → confirm → read your month, in about 5 minu
 
 ## Next
 1. **Check v1.5 so far on your own devices.** Already online: calm home screen (stage 1), example mode, setup and "Das haben wir gefunden" (stage 2), phone bottom bar, living-cost and car checks by month and year. Problems found become new entries here.
-2. **Take securities out of "Übrig" / "Left over".** New formula: income − expenses − savings. Securities gains and losses stay visible as their own figure. This changes the figures shown for past months too.
+2. **Take securities out of "Übrig" / "Left over".** New formula: income − expenses − savings. Securities gains and losses stay visible as their own figure. This changes the figures shown for past months too. Origin: Founder idea (no research evidence yet). Spec: [001](specs/001-left-over-without-securities.md), approved 2026-12-27.
 3. **Script for testing in the real Safari app.** So every change is tested there the same way.
 
 ## v1.5, stage 3 – The monthly loop
