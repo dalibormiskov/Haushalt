@@ -107,11 +107,11 @@ LOAN = {'id': 'l_haus', 'name': 'Baufinanzierung', 'lender': 'Testbank', 'person
 # ---------- independent calculations ----------
 def em(e): return e[5] or e[0][:7]
 def typ(e): return 'transfer' if e[1] == XFER else CT[e[1]][4]
-def agg(months, groups=None, cut=None):
-    """cut = (month, date): leave out what counts for a later month, or for that month but was booked after that date"""
+def agg(months, groups=None, cut=None, ents=None):
+    """ents = other entries than the test household; cut = (month, date): leave out what counts for a later month, or for that month but was booked after that date"""
     ms = set(months); per = {m: {t: D(0) for t in ['income','expense','savings','tradingGain','tradingLoss']} for m in months}
     grpv = {}; cat = {}; person = {}
-    for e in E:
+    for e in (E if ents is None else ents):
         m = em(e)
         if m not in ms or e[1] == XFER: continue
         if cut and (m > cut[0] or (m == cut[0] and e[0] > cut[1])): continue
@@ -124,7 +124,7 @@ def agg(months, groups=None, cut=None):
         if c[4] == 'expense': person.setdefault(c[3], {k: D(0) for k in months})[m] += a
     ser = {t: [per[m][t] for m in months] for t in per[months[0]]}
     ser['trading'] = [per[m]['tradingGain'] - per[m]['tradingLoss'] for m in months]
-    ser['cash'] = [per[m]['income'] + ser['trading'][i] - per[m]['expense'] - per[m]['savings'] for i, m in enumerate(months)]
+    ser['cash'] = [per[m]['income'] - per[m]['expense'] - per[m]['savings'] for m in months]   # left over: without securities
     tot = {k: sum(ser[k], D(0)) for k in ['income','expense','savings','trading','cash']}
     tot['rate'] = (tot['savings'] / tot['income'] * 100) if tot['income'] > 0 else None
     return {'months': months, 'ser': ser, 'tot': tot, 'group': grpv, 'cat': cat, 'person': person}
@@ -226,6 +226,31 @@ def build():
                 'savings': money(Am['tot']['savings']), 'trading': money(Am['tot']['trading']) if Am['tot']['trading'] else '', 'cmp': cmp}
     X['home'] = {'now': home(CUR), 'oct': home('2026-10'), 'jul': home('2026-07')}
     assert X['home']['jul']['trading'] and not X['home']['now']['trading']
+
+    # "left over" is income - expenses - savings, without securities: the worked examples of docs/specs/001 (months A to D),
+    # plus month E, where a gain and a loss cancel out
+    LM = {'A': ('2026-06', 4000, 3000, 500, [('c_tg', 300)], 500), 'B': ('2026-07', 4000, 3000, 500, [('c_tl', 200)], 500), 'C': ('2026-08', 4000, 3000, 500, [], 500),
+          'D': ('2026-09', 4000, 3400, 900, [('c_tg', 300)], -300), 'E': ('2026-10', 4000, 3000, 500, [('c_tg', 50), ('c_tl', 50)], 500)}
+    LE = []
+    for m, inc_, exp_, sav_, sec_, _ in LM.values():
+        for day, c, a in [('01', 'c_gi', inc_), ('03', 'c_hy', exp_), ('05', 'c_et', sav_)] + [('20', c, a) for c, a in sec_]: LE.append([f'{m}-{day}', c, f'{a}.00', 'Beispiel', '', ''])
+    sg = lambda v: ('+ ' if v >= 0 else '− ') + money(abs(v))
+    def left(ms):
+        A = agg(ms, ents=LE); t = A['tot']
+        return {'months': ms, 'cash': money(t['cash']), 'trading': money(t['trading']), 'box': [sg(t['income']), sg(-t['expense']), sg(-t['savings']), money(t['cash'])],
+                'note': T('Nicht enthalten: Wertpapiere ', 'Not included: securities ') + sg(t['trading']) if t['trading'] else '',
+                'series': [float(v) for v in A['ser']['cash']], 'avg': money(sum(A['ser']['cash'], D(0)) / len(ms)), 'minus': [[mlabel(m, True), money(v)] for m, v in zip(ms, A['ser']['cash']) if v < 0],
+                'cats': sorted({CT[e[1]][1] for e in LE if e[0][:7] in ms and CT[e[1]][4] in ('income', 'expense', 'savings')}), 'n': len([e for e in LE if e[0][:7] in ms and CT[e[1]][4] in ('income', 'expense', 'savings')])}
+    X['left'] = {'entries': [dict(id=f'lo{i:02d}', date=e[0], catId=e[1], amount=float(e[2]), note=e[3]) for i, e in enumerate(LE)], 'month': {}, 'period': {}}
+    for i, (k, v) in enumerate(LM.items()):
+        o = left([v[0]]); assert o['cash'] == money(v[5]), (k, o)
+        cv = [agg([x[0]], ents=LE)['tot']['cash'] for x in LM.values()]; o['delta'] = delta(cv[i], cv[i - 1], True) if i else ''
+        X['left']['month'][k] = o
+    for k in ('AB', 'ABCDE'): X['left']['period'][k] = left([LM[c][0] for c in k])
+    assert X['left']['period']['AB']['cash'] == '1.000 €' and X['left']['period']['AB']['trading'] == '100 €'
+    X['left']['help'] = T('Übrig = Einnahmen − Ausgaben − Gespart. „Gespart“ ist, was in Spar-Kategorien floss: eingezahlt minus entnommen. Gewinne und Verluste aus Wertpapieren zählen nicht mit. Wenn Sie einen Gewinn sparen, kann „Übrig“ deshalb ins Minus gehen, obwohl nichts fehlt.',
+                          'Left over = income − expenses − saved. “Saved” is what went into savings categories, paid in minus taken out. Securities gains and losses are not counted. So if you save a gain, “Left over” can go below zero although nothing is missing.')
+    X['left']['formula'] = T('Einnahmen − Ausgaben − Sparen = Übrig', 'Income − expenses − savings = left over')
 
     # analytics: drill-downs
     def drill(months, pick, good_up, L=None, sub=None):
@@ -472,7 +497,7 @@ def build():
     for m in ym:
         for c2, v in yc[m].items(): ct[c2] = ct.get(c2, D(0)) + v
     top3 = sorted(ct.items(), key=lambda x: -x[1])[:3]
-    INS['year'] = [T(f"Rückblick {Y}: Einnahmen {money(S_('income'))}, Ausgaben {money(S_('expense'))}, gespart {money(S_('savings'))}", f"{Y} in review: income {money(S_('income'))}, expenses {money(S_('expense'))}, saved {money(S_('savings'))}"), T(f"Übrig {money(S_('income') + S_('trading') - S_('expense') - S_('savings'))}. Größte Ausgaben: ", f"Left over {money(S_('income') + S_('trading') - S_('expense') - S_('savings'))}. Biggest expenses: ") + ', '.join(f'{CT[c2][1]} {money(v)}' for c2, v in top3) + '.']
+    INS['year'] = [T(f"Rückblick {Y}: Einnahmen {money(S_('income'))}, Ausgaben {money(S_('expense'))}, gespart {money(S_('savings'))}", f"{Y} in review: income {money(S_('income'))}, expenses {money(S_('expense'))}, saved {money(S_('savings'))}"), T(f"Übrig {money(S_('income') - S_('expense') - S_('savings'))}. Größte Ausgaben: ", f"Left over {money(S_('income') - S_('expense') - S_('savings'))}. Biggest expenses: ") + ', '.join(f'{CT[c2][1]} {money(v)}' for c2, v in top3) + '.']
     gacc = [a for a in ACCOUNTS if a['kind'] == 'checking' and a.get('bal')]; gb = sum((acct_bal(a, TODAY) for a in gacc), D(0)); end = (date.fromisoformat(TODAY) + timedelta(days=30)).isoformat(); ev = []
     for r in REC:
         d = r['next']

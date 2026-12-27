@@ -354,8 +354,8 @@ async function run(){
    if(kk==='expense'){const rows=$$('.crow');X.p12.top.forEach((e,i)=>{const r=rows[i];eq(r&&nm(r),e.name,`Detail Ausgaben, Zeile ${i+1}: Kategorie`);eq(r&&am(r),e.total,`Detail Ausgaben, Zeile ${i+1} (${e.name}): Betrag`)});
     const tot=rows.reduce((a,r)=>a+num(am(r)),0);ok(Math.abs(tot-num(v))<=rows.length*0.5+0.5,'Detail Ausgaben: alle Kategorien zusammen ergeben die Summe',`${tot} statt ${num(v)}`);
     const bad=lowContrast(document.body);ok(!bad.length,'Detailseite: alle Texte gut lesbar (Kontrast)',bad.slice(0,3).map(b=>`„${b.t}“ ${b.cr} : 1`).join('; '));const w=wrongWords();ok(!w.length,`Detailseite: ${LG==='en'?'keine deutschen':'keine englischen'} Texte`,w.slice(0,6).join(', '))}
-   if(kk==='cash'){const wf=$$('.wf tr').map(r=>txt(r));const K=X.p12.kpi,abs=x=>x.replace(/^-/,'');
-    has(wf[0],K[T('Einnahmen','Income')][0],'Übrig: Zeile Einnahmen');has(wf[1],abs(K[T('Wertpapiere (netto)','Securities (net)')][0]),'Übrig: Zeile Trading');has(wf[2],K[T('Ausgaben','Expenses')][0],'Übrig: Zeile Ausgaben');has(wf[3],K[T('Sparen','Savings')][0],'Übrig: Zeile Sparen');has(wf[4],v,'Übrig: Einnahmen + Trading − Ausgaben − Sparen = Übrig')}
+   if(kk==='cash'){const wf=$$('.wf tr').map(r=>txt(r));const K=X.p12.kpi;
+    has(wf[0],K[T('Einnahmen','Income')][0],'Übrig: Zeile Einnahmen');has(wf[1],K[T('Ausgaben','Expenses')][0],'Übrig: Zeile Ausgaben');has(wf[2],K[T('Sparen','Savings')][0],'Übrig: Zeile Sparen');has(wf[3],v,'Übrig: Einnahmen − Ausgaben − Sparen = Übrig');ok(wf.length===4,'Übrig: keine Zeile für Wertpapiere in der Rechnung',wf.join(' | '))}
    if(kk==='savings'){const tr=$$('.wf tr.tot td');eq(tr.length?txt(tr[tr.length-1]):'',v,'Sparen: eingezahlt minus entnommen ergibt die Summe')}
    if(kk==='trading'){const tr=$$('.wf tr.tot td');eq(tr.length?txt(tr[1]):'',v,'Trading: Gewinne minus Verluste ergibt die Summe')}
    if(kk==='rate')has(txt($('#view .note-box.mt')),v,'Sparquote: Rechnung Sparen ÷ Einnahmen wird gezeigt');
@@ -560,6 +560,7 @@ async function run(){
   const lik=$$('.flik').map(txt);ok(lik.length===E.lik.length&&E.lik.every(([n,a,c])=>lik.some(r=>r.includes(n)&&r.includes(a)&&r.includes(c))),'Vermutung: Lastschrift zweimal im Monatsabstand',lik.join(' | '));
   ok(E.notLik.every(n=>!lik.some(r=>r.includes(n))),'Keine Vermutung bei einmaliger Zahlung in 3 Monaten, Kartenzahlung, wechselndem Betrag oder eigenem Konto');eq(txt($('#fnd-lik')),E.likY,'Vermutung: Summe pro Jahr, getrennt');
   eq(txt($('#fnd-m')),E.month,'Der neueste Monat mit Daten');[['inc','Einnahmen'],['exp','Ausgaben'],['sav','Gespart'],['cash','Übrig']].forEach(([k,n])=>eq(txt($('#fnd-'+k)),E[k],`Neuester Monat: ${n}`));
+  {const n=H.S.entries.length;H.S.entries.push({id:'fsec',date:'2026-10-20',catId:H.S.categories.find(c=>c.type==='tradingGain').id,amount:300,note:'Verkauf Aktie'});H.render();await sleep(20);eq(txt($('#fnd-cash')),E.cash,'Neuester Monat: ein Wertpapier-Gewinn ändert „Übrig“ nicht');H.S.entries.length=n;H.render();await sleep(20)}
   ok(!txt($('#qbar'))&&/\d/.test(txt($('#view [data-view=decide]'))),'Offene Entscheidungen als Knopf auf der Seite, ohne zweiten Hinweis');clean(document.body,'Seite „Das haben wir gefunden“');
   eq((f.insights().find(c=>c.id==='rec')||{}).title,E.recIns,'Vermutungen und Unbekannte zählen nirgends sonst mit');
   H.S.ui.view='found';H.load(FX);await sleep(20);ok(txt($('#title'))!==T('Das haben wir gefunden','What we found'),'Die Seite gibt es nur direkt nach dem ersten Import');
@@ -569,6 +570,37 @@ async function run(){
   // "try it first" from Settings
   H.load(FX);await nav('data');await click('[data-act=try]');ov=$('.ov');ok($$('[data-try]',ov).length===2,'„Beispielhaushalt ansehen“: Beispielfamilie oder Neu anfangen');clean(ov,'Fenster „Erst ausprobieren“');$$('.ov').forEach(o=>o.remove());
   ok(!$('[data-act=demo]'),'Die alten Demodaten zum Mischen gibt es nicht mehr');
+  H.load(FX);await sleep(20)});
+
+ await section('Übrig ohne Wertpapiere',async()=>{const E=X.left,f=H.fn,LEFT=T('Übrig','Left over'),SEC=T('Wertpapiere (netto)','Securities (net)');
+  const clean=name=>{const bad=lowContrast(document.body);ok(!bad.length,`${name}: alle Texte gut lesbar (Kontrast)`,bad.slice(0,3).map(b=>`„${b.t}“ ${b.cr} : 1`).join('; '));const w=wrongWords();ok(!w.length,`${name}: ${LG==='en'?'keine deutschen':'keine englischen'} Texte`,w.slice(0,6).join(', '))};
+  const load=last=>H.load(Object.assign({},FX,{accounts:[],assets:[],loans:[],entries:E.entries.filter(e=>!last||e.date.slice(0,7)<=last)}));
+  const page=async(e,what)=>{eq(txt($('#kpi-val')),e.cash,`${what}: Zahl auf der Seite „Übrig“`);
+   const tb=$$('.wf tr').map(r=>txt(r.cells[1]));eq(tb.join(' | '),e.box.join(' | '),`${what}: Rechnung nur aus Einnahmen, Ausgaben, Sparen`);eq($$('.wf tr').slice(0,3).map(r=>txt(r.cells[0])).join(),[T('Einnahmen','Income'),T('Ausgaben','Expenses'),T('Sparen','Savings')].join(),`${what}: Zeilen der Rechnung`);
+   const n=v=>+v.replace(/[^\d-]/g,'');ok(tb.slice(0,3).reduce((a,v)=>a+n(v),0)===n(tb[3]||'x')&&tb[3]===norm(e.cash),`${what}: die Rechnung ergibt die Zahl oben`,tb.join(' | '));
+   has(txt($('.wf').closest('.card')),E.formula,`${what}: Formel`);
+   const q=$('#left-sec');eq(txt(q),e.note,`${what}: ${e.note?'leise Zeile zu Wertpapieren':'keine Zeile zu Wertpapieren'}`);
+   if(e.note)ok(q&&!q.closest('table')&&getComputedStyle(q).color===getComputedStyle($('.kh-top .mut')).color,`${what}: die Zeile ist neutral und steht unter der Rechnung`,q?getComputedStyle(q).color:'');
+   eq($$('.crow').map(r=>{const s=$('span',r),cs=$('.cs',s);return s.textContent.replace(cs?cs.textContent:'','').trim()}).sort().join(),e.cats.slice().sort().join(),`${what}: Kategorien ohne Wertpapiere`);
+   const big=$$('.trow').map(r=>txt($('b',r)));ok(big.length===Math.min(10,e.n)&&!big.some(b=>/Trading/.test(b)),`${what}: größte Buchungen ohne Wertpapiere`,big.join(', '));ok(!$$('.drv').some(d=>/Trading/.test(txt(d))),`${what}: „Was sich verändert hat“ ohne Wertpapiere`);
+   ok($$('.wf~.kv').length===e.minus.length,`${what}: Monate im Minus`,$$('.wf~.kv').map(txt).join(' | '));e.minus.forEach(([l,v])=>{const k=$$('.wf~.kv').find(x=>txt(x).includes(norm(l)));eq(k&&txt($('b',k)),v,`${what}: ${l} im Minus`)})};
+  // months A to D of the spec, and E (gain and loss cancel out)
+  for(const [k,e] of Object.entries(E.month)){load(e.months[0]);await sleep(20);const b=$('.hm-f[data-k="cash"]');eq(b&&txt($('b',b)),e.cash,`Monat ${k}: „Übrig“ auf der Startseite`);
+   eq(b&&txt($('.delta',b)),e.delta,`Monat ${k}: „Übrig“ im Vergleich zum Monat davor`);const s=$('.hm-s[data-k="trading"]');eq(txt(s),e.note?T('Wertpapiere: ','Securities: ')+e.trading:'',`Monat ${k}: Wertpapiere bleiben eine eigene Zahl`);
+   await click(b);await waitFor('#kpi-val');await sleep(20);await page(e,`Monat ${k}`);if(k==='A'||k==='D')clean(`Seite „Übrig“, Monat ${k}`);
+   if(k==='A'){await click('[data-act=kpi-entries]');await sleep(20);const l=$$('#etable tbody:first-of-type tr').map(txt);ok(l.length===e.n&&!l.some(t=>/Trading/.test(t)),'Monat A: „Alle anzeigen“ zeigt keine Wertpapiere',l.join(' | '));H.S.ui.view='dashboard'}}
+  // the same period shows the same amount everywhere
+  for(const [k,e] of Object.entries(E.period)){load();H.setF({preset:'custom',from:e.months[0],to:e.months[e.months.length-1]});await toNumbers();await sleep(30);const K=kpis(),v=l=>(K.find(x=>x.label===l)||{}).val;
+   eq(v(LEFT),e.cash,`Zeitraum ${k}: Kachel „Übrig“`);eq(v(SEC),e.trading,`Zeitraum ${k}: Kachel „Wertpapiere“`);
+   const cs=$('#c-cash svg'),A=axis(cs,`Zeitraum ${k}: Rein und raus`);if(A)cmpSeries(dots(cs,A,'#60a5fa'),e.series,A,`Zeitraum ${k}: Linie „Übrig“`);
+   await click('button.kpi[data-k="cash"]');await waitFor('#kpi-val');await sleep(30);await page(e,`Zeitraum ${k}`);
+   const ks=$('#c-kpi svg'),B=axis(ks,`Zeitraum ${k}: Monat für Monat`);if(B)cmpSeries(bars(ks,B,'#60a5fa'),e.series,B,`Zeitraum ${k}: Balken Monat für Monat`);const t=await tip(ks,0);eq(t&&t.rows[T('Durchschnitt','Average')],e.avg,`Zeitraum ${k}: Durchschnitt`);
+   await nav('analytics');H.setDrill('t:cash');await sleep(30);eq(txt($('#dstats .st .v')),e.cash,`Zeitraum ${k}: Analyse „Übrig“`);
+   if(k==='ABCDE'){const r=$('#ytable tbody tr');eq(r&&txt(r.cells[4]),e.trading,'Jahresvergleich: Wertpapiere');eq(r&&txt(r.cells[5]),e.cash,'Jahresvergleich: Übrig');
+    setVal('[data-ch=yoy]','cash');await sleep(30);const ys=$('#c-yoy svg'),Y=axis(ys,'Jahresvergleich „Übrig“');if(Y)cmpSeries(dots(ys,Y,'#7c8cff'),e.series,Y,'Jahresvergleich: Linie „Übrig“')}}
+  // the year in review and the year table use the same figure
+  H.load(FX);await sleep(20);{const c=f.insights().find(c=>c.id==='year');has(c&&c.text,LEFT+' '+X.yoy[0].cells[4]+'.','Rückblick und Jahresvergleich nennen dasselbe „Übrig“')}
+  await nav('dashboard');await click('.hm .help[data-help=left]');eq(txt($('.ov p')),E.help,'„?“ bei „Übrig“: Text');$$('.ov').forEach(o=>o.remove());
   H.load(FX);await sleep(20)});
 
  await section('Menü',async()=>{H.load(FX);await sleep(20);const bar=$('#tabbar'),phone=getComputedStyle(bar).display!=='none',labs=()=>$$('#tabbar .tab span').map(txt);

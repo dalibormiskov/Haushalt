@@ -174,7 +174,7 @@ def imported(m):   # an imported statement: what is not "between own accounts" a
 
 
 def block(t, p):
-    cash = lambda x: x['income'] + x['trading'] - x['expense'] - x['savings']
+    cash = lambda x: x['income'] - x['expense'] - x['savings']   # left over: without securities
     return {'income': [money(t['income']), delta(t['income'], p['income'])], 'expense': [money(t['expense']), delta(t['expense'], p['expense'])],
             'cash': [money(cash(t)), delta(cash(t), cash(p))], 'savings': money(t['savings'])}
 
