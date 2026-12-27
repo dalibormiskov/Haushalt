@@ -2,7 +2,7 @@
 <html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-E5+2JacU/knBohpVqjTDWIerOVHlVUs8NBanOwVPK60=' https://accounts.google.com/gsi/client https://apis.google.com https://www.gstatic.com; connect-src 'self' https://www.googleapis.com https://accounts.google.com/gsi/ https://content.googleapis.com https://apis.google.com; frame-src https://accounts.google.com/gsi/ https://docs.google.com https://drive.google.com https://content.googleapis.com; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style https://www.gstatic.com https://fonts.googleapis.com; img-src 'self' data: https://*.googleusercontent.com https://ssl.gstatic.com https://www.gstatic.com; font-src 'self' https://fonts.gstatic.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Vxir2djBr310OlN7qcesIyhFRxaDDMHDrLJ0IY3KWKk=' https://accounts.google.com/gsi/client https://apis.google.com https://www.gstatic.com; connect-src 'self' https://www.googleapis.com https://accounts.google.com/gsi/ https://content.googleapis.com https://apis.google.com; frame-src https://accounts.google.com/gsi/ https://docs.google.com https://drive.google.com https://content.googleapis.com; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style https://www.gstatic.com https://fonts.googleapis.com; img-src 'self' data: https://*.googleusercontent.com https://ssl.gstatic.com https://www.gstatic.com; font-src 'self' https://fonts.gstatic.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a0e16">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -402,7 +402,7 @@ const DEMO=(()=>{if(ST)return null;try{const q=new URLSearchParams(location.sear
 const DEMO_VER='20c0bdecd0';
 if(DEMO){const F0=window.fetch,own=u=>{try{return new URL(String(u&&u.url||u),location.href).origin===location.origin}catch(e){return false}};window.fetch=(u,...a)=>{if(own(u))return F0.call(window,u,...a);DEMO.net++;return Promise.reject(new Error('example: no network'))};
  const xo=XMLHttpRequest.prototype.open;XMLHttpRequest.prototype.open=function(m,u,...a){if(!own(u)){DEMO.net++;throw new Error('example: no network')}return xo.call(this,m,u,...a)}}
-const ST_VER='9441f051c9';
+const ST_VER='c662545716';
 if(ST){const D0=Date,t0=D0.now(),fixed=new D0(2026,10,15,10,0,0).getTime();{const d=new D0();ST.realToday=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}window.Date=class extends D0{constructor(...a){super(...(a.length?a:[fixed+(D0.now()-t0)]))}static now(){return fixed+(D0.now()-t0)}};
  window.fetch=()=>{ST.net++;return Promise.reject(new Error('self-test: no network'))};const xo=XMLHttpRequest.prototype.open;XMLHttpRequest.prototype.open=function(){ST.net++;throw new Error('self-test: no network')}}
 /* ---------- basics ---------- */
@@ -618,9 +618,9 @@ function aggregate(months,gran=F.gran,cut=null,all=false){
   if(c.type==='expense')(A.person[c.person]||(A.person[c.person]=z()))[i]+=v;
   if(m<cur){P.type[c.type]+=v;P.group[c.group]=(P.group[c.group]||0)+gv;P.cat[c.id]=(P.cat[c.id]||0)+v;if(c.type==='expense')P.person[c.person]=(P.person[c.person]||0)+v}
  }
- P.trading=P.type.tradingGain-P.type.tradingLoss;P.cash=P.type.income+P.trading-P.type.expense-P.type.savings;
+ P.trading=P.type.tradingGain-P.type.tradingLoss;P.cash=P.type.income-P.type.expense-P.type.savings;
  A.trading=A.type.tradingGain.map((v,i)=>v-A.type.tradingLoss[i]);
- A.cash=A.type.income.map((v,i)=>v+A.trading[i]-A.type.expense[i]-A.type.savings[i]);
+ A.cash=A.type.income.map((v,i)=>v-A.type.expense[i]-A.type.savings[i]); // left over: securities have their own figure
  A.tot={income:sum(A.type.income),expense:sum(A.type.expense),savings:sum(A.type.savings),trading:sum(A.trading),cash:sum(A.cash)};
  A.tot.rate=A.tot.income>0?A.tot.savings/A.tot.income*100:null;
  return A;
@@ -746,7 +746,7 @@ const HELP=()=>({xfer:[Tx('Between own accounts','Zwischen eigenen Konten'),Tx('
  irr:[Tx('Not every month','Kommt nicht jeden Monat'),Tx('Technical term: irregular series. There are amounts in only some of the months, quarters or years (for example refunds or holidays). A trend would be misleading, so the app shows none.','Fachwort: unregelmäßige Reihe. Beträge gibt es nur in einigen Monaten, Quartalen oder Jahren (zum Beispiel Erstattungen oder Urlaub). Ein Trend wäre irreführend, deshalb zeigt die App keinen.')],
  unk:[Tx('What is this?','Was ist das?'),Tx('Technical term: not assigned. The app does not know this payee. Until you choose a category, the amount counts as expense or income and appears in the group “To review”.','Fachwort: nicht zugeordnet. Die App kennt diesen Empfänger nicht. Bis Sie eine Kategorie wählen, zählt der Betrag als Ausgabe oder Einnahme und steht in der Gruppe „Zu prüfen“.')],
  cmp:[Tx('Comparison','Vergleich'),Tx('Technical term: previous period. The app compares with the stretch of the same length directly before. While the current month is not over, it compares only up to the same day.','Fachwort: Vorperiode. Die App vergleicht mit dem gleich langen Zeitraum direkt davor. Solange der laufende Monat nicht vorbei ist, vergleicht sie nur bis zum gleichen Tag.')],
- left:[Tx('Left over','Übrig'),Tx('Left over = income + securities gains and losses − expenses − saved. “Saved” is what went into savings categories, paid in minus taken out.','Übrig = Einnahmen + Gewinne und Verluste aus Wertpapieren − Ausgaben − Gespart. „Gespart“ ist, was in Spar-Kategorien floss: eingezahlt minus entnommen.')],
+ left:[Tx('Left over','Übrig'),Tx('Left over = income − expenses − saved. “Saved” is what went into savings categories, paid in minus taken out. Securities gains and losses are not counted. So if you save a gain, “Left over” can go below zero although nothing is missing.','Übrig = Einnahmen − Ausgaben − Gespart. „Gespart“ ist, was in Spar-Kategorien floss: eingezahlt minus entnommen. Gewinne und Verluste aus Wertpapieren zählen nicht mit. Wenn Sie einen Gewinn sparen, kann „Übrig“ deshalb ins Minus gehen, obwohl nichts fehlt.')],
  flow:[Tx('Money in and out','Rein und raus'),Tx('Technical term: cash flow. How much money came in and where it went, month by month.','Fachwort: Cashflow. Wie viel Geld hereinkam und wohin es ging, Monat für Monat.')],
  sec:[Tx('Securities','Wertpapiere'),Tx('Technical term: trading. Gains minus losses from buying and selling shares and other securities.','Fachwort: Trading. Gewinne minus Verluste aus Käufen und Verkäufen von Aktien und anderen Wertpapieren.')],
  debt:[Tx('Share of debt','Schulden-Anteil'),Tx('Technical term: debt ratio. All debts as a percentage of everything you own.','Fachwort: Verschuldungsgrad. Alle Schulden in Prozent von allem, was Ihnen gehört.')]});
@@ -929,12 +929,12 @@ const KPIS=()=>({
  expense:{n:Tx('Expenses','Ausgaben'),col:C.exp,types:['expense'],up:false},
  savings:{n:Tx('Savings','Sparen'),col:C.sav,types:['savings'],up:true},
  trading:{n:Tx('Securities (net)','Wertpapiere (netto)'),col:C.trd,types:['tradingGain','tradingLoss'],up:true},
- cash:{n:Tx('Left over','Übrig'),col:C.net,types:['income','tradingGain','tradingLoss','expense','savings'],up:true},
+ cash:{n:Tx('Left over','Übrig'),col:C.net,types:['income','expense','savings'],up:true},
  rate:{n:Tx('Savings rate','Sparquote'),col:'#7c8cff',types:['income','savings'],up:true}});
 const kpiVal=(A,k)=>k==='rate'?A.tot.rate:A.tot[k];
 const kpiSeries=(A,k)=>k==='income'?A.type.income:k==='expense'?A.type.expense:k==='savings'?A.type.savings:k==='trading'?A.trading:k==='cash'?A.cash:A.type.income.map((v,i)=>v?A.type.savings[i]/v*100:0);
 // what a category adds to the figure: for "left over", expenses and savings count negative; trading losses always lower the figure
-const contrib=(k,t,v)=>k==='cash'?((t==='income'||t==='tradingGain')?v:-v):(t==='tradingLoss'?-v:v);
+const contrib=(k,t,v)=>k==='cash'?(t==='income'?v:-v):(t==='tradingLoss'?-v:v);
 const fmtK=(k,v)=>k==='rate'?(v==null?'–':nf1.format(v)+' %'):money(v);
 const rangeLabel=ms=>ms.length?(ms.length===1?mLong(ms[0]):`${mLong(ms[0])} – ${mLong(ms[ms.length-1])}`):'';
 let ETYPE=null,DECF='all',DECLIM=100;
@@ -967,10 +967,11 @@ function vKpi(){const V=$('#view');if(!S.entries.length){V.innerHTML=hero();retu
    <table class="wf"><tr><td></td><td class="r mut">${Tx('Paid in','Eingezahlt')}</td><td class="r mut">${Tx('Taken out','Entnommen')}</td><td class="r mut">${Tx('Net','Netto')}</td></tr>${rows.map(r=>`<tr><td>${esc(r.c.name)}</td><td class="r">${money(r.i)}</td><td class="r">${r.o?'−'+money(r.o):'–'}</td><td class="r"><b>${money(r.i-r.o)}</b></td></tr>`).join('')}<tr class="tot"><td>${Tx('Total','Summe')}</td><td class="r">${money(ti)}</td><td class="r">${to?'−'+money(to):'–'}</td><td class="r">${money(ti-to)}</td></tr></table>
    ${outs.length?`<h4 style="margin:16px 0 4px">${Tx('Largest withdrawals','Größte Entnahmen')}</h4>${outs.map(trow).join('')}`:''}
    ${k==='rate'?`<div class="note-box mt">${Tx('Savings rate = savings ÷ income. Savings are the amounts in savings categories (e.g. ETF, retirement depots), paid in minus taken out.','Sparquote = Sparen ÷ Einnahmen. Sparen sind die Beträge in Spar-Kategorien (z. B. ETF, Altersvorsorge), eingezahlt minus entnommen.')} ${Tx('In this period','In diesem Zeitraum')}: ${money(A.tot.savings)} ÷ ${money(A.tot.income)} = <b>${fmtK('rate',A.tot.rate)}</b></div>`:''}</div>`}
- if(k==='cash'){const run=[[Tx('Income','Einnahmen'),A.tot.income,C.inc],[Tx('Securities (net)','Wertpapiere (netto)'),A.tot.trading,C.trd],[Tx('Expenses','Ausgaben'),-A.tot.expense,C.exp],[Tx('Savings','Sparen'),-A.tot.savings,C.sav]];
-  const neg=A.buckets.map((b,i)=>({l:A.tipLabels[i],v:A.cash[i]})).filter(x=>x.v<-0.004);
-  extra=`<div class="card mt"><div class="ch"><div><h3>${Tx('How it adds up','So ergibt sich die Zahl')}</h3><div class="hint">${Tx('Income + securities − expenses − savings = left over','Einnahmen + Wertpapiere − Ausgaben − Sparen = Übrig')}</div></div></div>
+ if(k==='cash'){const run=[[Tx('Income','Einnahmen'),A.tot.income,C.inc],[Tx('Expenses','Ausgaben'),-A.tot.expense,C.exp],[Tx('Savings','Sparen'),-A.tot.savings,C.sav]];
+  const sec=Math.round(Math.abs(A.tot.trading)),neg=A.buckets.map((b,i)=>({l:A.tipLabels[i],v:A.cash[i]})).filter(x=>x.v<-0.004);
+  extra=`<div class="card mt"><div class="ch"><div><h3>${Tx('How it adds up','So ergibt sich die Zahl')}</h3><div class="hint">${Tx('Income − expenses − savings = left over','Einnahmen − Ausgaben − Sparen = Übrig')}</div></div></div>
    <table class="wf">${run.map(([n,v,c])=>`<tr><td><i class="dot" style="background:${c}"></i> ${n}</td><td class="r">${v>=0?'+ ':'− '}${money(Math.abs(v))}</td></tr>`).join('')}<tr class="tot"><td>= ${Tx('Left over','Übrig')}</td><td class="r" style="color:${A.tot.cash<0?'var(--alert)':'var(--inc)'}">${money(A.tot.cash)}</td></tr></table>
+   ${sec?`<div class="mut" id="left-sec" style="padding:0 4px">${Tx('Not included: securities','Nicht enthalten: Wertpapiere')} ${A.tot.trading>0?'+':'−'} ${money(sec)}</div>`:''}
    ${neg.length?`<h4 style="margin:16px 0 4px">${Tx('In the minus','Im Minus')}</h4>${neg.map(x=>`<div class="kv"><span>${esc(x.l)}</span><b style="color:var(--alert)">${money(x.v)}</b></div>`).join('')}`:''}</div>`}
  if(k==='trading'){const g=ents.filter(e=>CM.get(e.catId).type==='tradingGain'),l=ents.filter(e=>CM.get(e.catId).type==='tradingLoss');
   extra=`<div class="card mt"><div class="ch"><div><h3>${Tx('Gains and losses','Gewinne und Verluste')}</h3><div class="hint">${Tx('Only profits and losses belong here – the proceeds of a sale are not a gain.','Hierher gehören nur Gewinne und Verluste – der Erlös eines Verkaufs ist kein Gewinn.')}</div></div></div>
@@ -1129,7 +1130,7 @@ function insights(){const out=[],today=todayStr(),cur=curM(),CM=catMap(),E=insEn
   add({id:'kids',sig:[cur,kids.map(k=>[k,Math.round(t[k].a)])],prio:6,icon:'👧',tags:['family','expense'],title:Tx(`Costs per child since January: `,`Kosten je Kind seit Januar: `)+kids.map(k=>`${k} ${money(t[k].a)}`).join(', '),text:cov?Tx('Same period last year: ','Gleicher Zeitraum im Vorjahr: ')+kids.map(k=>`${k} ${money(t[k].b)}`).join(', '):Tx('No comparison with last year yet – your data starts later.','Noch kein Vergleich mit dem Vorjahr – Ihre Daten beginnen später.'),link:{act:'kids'},data:t})});
  // 9) the last complete year in review (shown on the overview in January and February)
  tryIt(()=>{const Y=String(+cur.slice(0,4)-1),ms=range(`${Y}-01`,`${Y}-12`),{by,cat}=monthSums(ms),hm=ms.filter(m=>by[m].n);if(hm.length<10)return;const s=k=>hm.reduce((a,m)=>a+by[m][k],0),ct={};hm.forEach(m=>Object.entries(cat[m]).forEach(([id,v])=>ct[id]=(ct[id]||0)+v));const top=Object.entries(ct).sort((a,b)=>b[1]-a[1]).slice(0,3);
-  const inc=s('income'),ex=s('expense'),sav=s('savings'),tr=s('trading');add({id:'year',sig:[Y,Math.round(inc),Math.round(ex),Math.round(sav)],prio:+cur.slice(5,7)<=2?2:9,icon:'🎉',tags:['year'],title:Tx(`${Y} in review: income ${money(inc)}, expenses ${money(ex)}, saved ${money(sav)}`,`Rückblick ${Y}: Einnahmen ${money(inc)}, Ausgaben ${money(ex)}, gespart ${money(sav)}`),text:Tx(`Left over ${money(inc+tr-ex-sav)}. Biggest expenses: `,`Übrig ${money(inc+tr-ex-sav)}. Größte Ausgaben: `)+top.map(([id,v])=>`${CM.get(id)?CM.get(id).name:'?'} ${money(v)}`).join(', ')+'.',link:{act:'year',y:Y},data:{inc,ex,sav}})});
+  const inc=s('income'),ex=s('expense'),sav=s('savings');add({id:'year',sig:[Y,Math.round(inc),Math.round(ex),Math.round(sav)],prio:+cur.slice(5,7)<=2?2:9,icon:'🎉',tags:['year'],title:Tx(`${Y} in review: income ${money(inc)}, expenses ${money(ex)}, saved ${money(sav)}`,`Rückblick ${Y}: Einnahmen ${money(inc)}, Ausgaben ${money(ex)}, gespart ${money(sav)}`),text:Tx(`Left over ${money(inc-ex-sav)}. Biggest expenses: `,`Übrig ${money(inc-ex-sav)}. Größte Ausgaben: `)+top.map(([id,v])=>`${CM.get(id)?CM.get(id).name:'?'} ${money(v)}`).join(', ')+'.',link:{act:'year',y:Y},data:{inc,ex,sav}})});
  // ★ seasonal: what next month cost last year
  tryIt(()=>{const NM=addM(cur,1),LY=addM(NM,-12);if(LY<first)return;const hist=range(addM(cur,-12),addM(cur,-1)).filter(m=>m>=first);if(hist.length<6)return;const {cat}=monthSums([LY,...hist]);
   const L=Object.entries(cat[LY]).map(([id,v])=>({id,v,a:hist.reduce((s,m)=>s+(cat[m][id]||0),0)/hist.length})).filter(x=>x.v>=100&&x.v>=1.5*x.a).sort((a,b)=>b.v-a.v).slice(0,4);if(!L.length)return;
