@@ -1,5 +1,5 @@
 # 001 – "Übrig" / "Left over" without securities
-Status: Approved
+Status: Done
 Origin: Founder idea
 
 ## Problem
