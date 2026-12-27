@@ -49,5 +49,5 @@ Decided by the user on 2026-12-27. Rule: a new screen, setting, option or regula
 - 2026-12-27 – AI on the device: no evidence, not researched.
 
 ## Done
-- 2026-12-27 – "Übrig" / "Left over" without securities: income − expenses − savings, for past months too. Founder idea. Spec: [001](specs/001-left-over-without-securities.md). Accepted by the user; not yet tested in the real Safari app.
+- 2026-12-27 – "Übrig" / "Left over" without securities: income − expenses − savings, for past months too. Founder idea. Spec: [001](specs/001-left-over-without-securities.md). Accepted by the user; tested in the real Safari app at Mac and iPhone width. Still to be checked on a real iPhone once online.
 - 2026-12-02 – v1.5 stages 1 and 2, phone bottom bar, living-cost and car checks: built and online, not yet checked by the user (see Next, 1)
