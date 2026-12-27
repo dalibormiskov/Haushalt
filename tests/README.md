@@ -7,7 +7,7 @@ These files build the app's self-test (`selftest.js` in the repo root) and run i
 | `selftest/gen.py` | Made-up test household plus the expected results, calculated independently of the app in Python (exact decimal maths, loans to the cent). Writes `selftest/data.json`. |
 | `selftest/selftest.src.js` | The self-test itself (what runs under Settings → Für Fachleute → Selbsttest starten). Contains the placeholder `/*DATA*/null`, which is replaced by `data.json`. |
 | `selftest/make.py` | Puts `selftest.src.js` and `data.json` together into `selftest.js`. |
-| `selftest-run.js` | Opens the app in Chromium (desktop and iPhone size), runs the self-test, then walks through "Erst ausprobieren" (example family and empty start) and prints the result. |
+| `selftest-run.js` | Opens the app in Chromium or WebKit, Safari's engine (desktop and iPhone size), runs the self-test, then walks through "Erst ausprobieren" (example family and empty start) and prints the result. |
 | `demo/make_demo.py` | The made-up example household and its example bank statements. Writes `demo.js` in the repo root and `demo/expected.json` (figures the runner compares). |
 
 All test data is invented. No real names, accounts or loan figures belong in this folder, because the repo is public.
@@ -16,11 +16,11 @@ All test data is invented. No real names, accounts or loan figures belong in thi
 
 1. **Python 3**: run `python3 --version` in Terminal. If it's missing, macOS offers to install it (Command Line Tools).
 2. **Node.js**: from <https://nodejs.org> (LTS) or `brew install node`.
-3. **Playwright with Chromium**, inside the `tests` folder:
+3. **Playwright with Chromium and WebKit**, inside the `tests` folder:
    ```
    cd tests
    npm install playwright
-   npx playwright install chromium
+   npx playwright install chromium webkit
    ```
    This creates `tests/node_modules`, `package.json` and `package-lock.json`. Don't commit `node_modules`.
 
@@ -54,6 +54,7 @@ After a change to the app or to `selftest.js`, three values in `index.html` must
    APP=http://127.0.0.1:8766/ node selftest-run.js
    ```
    `node selftest-run.js desktop` or `... iphone` runs only one of the two.
+   `ENGINE=webkit` in front of `node` runs the same tests in Safari's engine.
 
 Expected output (about 30 seconds each):
 

@@ -1,7 +1,7 @@
 // Runs the in-app self-test in a real browser (desktop + iPhone) and prints the result.
-// usage: APP=http://127.0.0.1:8766/ node selftest-run.js [desktop|iphone|all]
+// usage: APP=http://127.0.0.1:8766/ node selftest-run.js [desktop|iphone|all]   (ENGINE=webkit uses Safari's engine instead of Chromium)
 const {chromium,devices,webkit}=require('playwright');
-const APP=process.env.APP||'http://127.0.0.1:8766/';const which=process.argv[2]||'all';
+const APP=process.env.APP||'http://127.0.0.1:8766/';const which=process.argv[2]||'all';const engine=process.env.ENGINE==='webkit'?webkit:chromium;
 // expected figures of the example household (tests/demo/make_demo.py)
 const EXP=require('./demo/expected.json');
 const own=u=>u.startsWith(new URL(APP).origin);
@@ -35,7 +35,7 @@ async function example(b,opt,p,name){const fails=[],chk=(c,n)=>{if(!c)fails.push
  console.log(`[${name}] example household ("Erst ausprobieren"):`,fails.length?'FAILED – '+fails.join('; '):'ok');return !fails.length}
 (async()=>{let bad=0;
  const confs=[['desktop',{viewport:{width:1440,height:950}}],['iphone',devices['iPhone 13']]].filter(([n])=>which==='all'||which===n);
- for(const [name,opt] of confs){const b=await chromium.launch();
+ for(const [name,opt] of confs){const b=await engine.launch();
   const ctx=await b.newContext({...opt,locale:'de-DE',timezoneId:'Europe/Berlin',serviceWorkers:'block'});
   await ctx.route('https://accounts.google.com/**',r=>r.abort());await ctx.route('https://apis.google.com/**',r=>r.abort());
   const p=await ctx.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
