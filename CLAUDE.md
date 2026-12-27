@@ -11,7 +11,8 @@ https://dalibormiskov.github.io/Haushalt/ (capital H; the lowercase address give
 - `sw.js` – service worker (offline cache). Bump `V` when cached files change.
 - `manifest.webmanifest`, icons – PWA metadata.
 - `docs/BACKLOG.md`, `docs/specs/` – what to build next, and one short spec per change (see Team).
-- `.claude/agents/` – the two project subagents (see Team).
+- `.claude/agents/` – the three project subagents (see Team).
+- `research/` – what families need, with sources. Only on this computer, ignored by Git: never commit it.
 - `README.md` – user-facing description + Google Cloud setup guide. Keep it in sync with features.
 
 ## Test setup
@@ -54,11 +55,12 @@ Run:
 - Contrast: all text WCAG 4.5:1 (large 3:1) in dark and light theme – the self-test checks this.
 
 ## Team
-Two subagents in `.claude/agents/`:
-- `product-manager` – interviews the user, writes specs with acceptance criteria, maintains the backlog, reviews finished work. Never edits app code.
+Three subagents in `.claude/agents/`:
+- `user-researcher` – finds out from public web sources what families in Germany and the EU need, and saves findings with links in `research/`. Never edits app code.
+- `product-manager` – reads `research/`, interviews the user, writes specs with acceptance criteria and the finding behind them (the user's own ideas are marked "Founder idea"), rejects features that complicate the app without strong evidence, maintains the backlog, reviews finished work. Never edits app code.
 - `engineer` – builds one approved spec at a time on a new branch, tests it, explains it in plain words. Never merges or pushes without the user's OK.
 
-Order: idea → product manager's questions → spec → **user approves** → engineer builds on a branch → product manager reviews → **user checks and says OK** → merge → user pushes with GitHub Desktop.
+Order: research finding or founder idea → product manager's questions → spec → **user approves** → engineer builds on a branch → product manager reviews → **user checks and says OK** → merge → user pushes with GitHub Desktop.
 
 Subagents cannot talk to the user. The main session passes their questions on, returns the answers to the same subagent, and never answers or approves in the user's place.
 

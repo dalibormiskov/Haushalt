@@ -10,6 +10,9 @@ Haushalt-Daten*.json
 *selftest-report*
 private/
 
+# User research – stays on this computer
+research/
+
 # Claude Code personal settings
 .claude/settings.local.json
 
